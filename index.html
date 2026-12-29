@@ -27,19 +27,26 @@ button.cheio{display:block;width:100%;margin:0 0 8px;text-align:left}button.link
 label{display:flex;gap:10px;align-items:center;padding:8px 0}label input{width:22px;height:22px;margin:0;flex:none}
 .erro{color:#c0262d}@media (prefers-color-scheme:dark){.erro{color:#ff8a8f}}
 .codigo{font:700 24px/1.2 ui-monospace,monospace;letter-spacing:.12em;user-select:all;-webkit-user-select:all}
-#instala{color:var(--ink);padding-top:calc(env(safe-area-inset-top) + 24px)}#instala img{display:block;width:72px;height:72px;border-radius:16px;margin:56px 0 24px}#instala h1{font-size:28px;margin:0 0 16px}#instala ol{padding-left:24px}#instala li{padding:5px 0}
+#instala{color:var(--ink);padding-top:calc(env(safe-area-inset-top) + 24px)}#instala img{display:block;width:72px;height:72px;border-radius:16px;margin:24px 0 16px}#instala h1{font-size:28px;margin:0 0 16px}#instala ol{list-style:none;padding:0;counter-reset:p}#instala li{display:flex;align-items:center;gap:14px;padding:9px 0;counter-increment:p}#instala li>span:last-child::before{content:counter(p) ". "}.s{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--faixa)}.s svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.s .c{fill:currentColor;stroke:none}.azul{color:#0a7aff}
 </style></head>
 <body>
 <main id="instala" hidden>
   <img src="icone.png?v=1" alt="">
   <h1>Percepção</h1>
   <p>Use o app pelo ícone na Tela de Início. O iPhone guarda os dados do Safari e os do ícone em lugares separados, então aqui o app fica desligado.</p>
-  <ol><li>Toque em Compartilhar, no Safari.</li><li>Escolha “Adicionar à Tela de Início”.</li><li>Abra sempre pelo ícone Percepção.</li></ol>
+  <ol>
+    <li><span class="s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" class="c"/><circle cx="12" cy="12" r="1.4" class="c"/><circle cx="19" cy="12" r="1.4" class="c"/></svg></span><span>Toque nos <b>três pontos</b>, no canto de baixo do Safari.</span></li>
+    <li><span class="s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9H6v12h12V9h-2.5M12 15V3M8.5 6.5 12 3l3.5 3.5"/></svg></span><span>Toque em <b>Compartilhar</b>.</span></li>
+    <li><span class="s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></span><span>Toque em <b>Ver Mais</b>, a setinha para baixo.</span></li>
+    <li><span class="s"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg></span><span>Escolha <b>Adicionar à Tela de Início</b>.</span></li>
+    <li><span class="s"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5.5" width="22" height="13" rx="6.5" fill="#34c759" stroke="none"/><circle cx="16.5" cy="12" r="5" fill="#fff" stroke="none"/></svg></span><span>Deixe <b>Abrir como app web</b> ligado e toque em <b class="azul">Adicionar</b>.</span></li>
+  </ol>
+  <p>Depois, abra sempre pelo ícone Percepção.</p>
 </main>
 <div id="app" hidden>
 <header><h1>Percepção</h1></header>
 <main id="tela"><p class="mute">Abrindo…</p></main>
-<main style="padding-top:0"><small>Versão 4</small></main>
+<main style="padding-top:0"><small>Versão 5</small></main>
 </div>
 <script>
 // Guardar dados sempre com o prefixo "percepcao." (o Escutas divide o mesmo domínio).
