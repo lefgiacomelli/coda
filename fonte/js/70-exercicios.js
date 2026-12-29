@@ -1,5 +1,5 @@
 // ---------- Catálogo de exercícios ----------
-// {id, cat, nome, resumo, mic, rodadas, niveis:[nome de cada nível], gerar(nivel começando em 0, {voz})}
+// {id, cat, nome, mic, rodadas, niveis:[nome de cada nível], gerar(nivel começando em 0, {voz})}
 // O id e a ordem dos níveis não mudam depois de publicados: o histórico depende deles.
 const CATEGORIAS=[['ritmo','Ritmo'],['melodia','Melodia'],['harmonia','Harmonia'],['leitura','Leitura']];
 const EXERCICIOS=[];

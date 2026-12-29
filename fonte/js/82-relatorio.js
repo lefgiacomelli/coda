@@ -29,7 +29,7 @@ function textoDoRelatorio(treinos,nome){
 }
 
 function relatorio(treinos,{meta=4,nome=''}={}){
-  if(!treinos.length)return[aviso('Nenhum treino registrado ainda.')];
+  if(!treinos.length)return[aviso('Nenhum treino ainda.')];
   const semana=daSemana(treinos);
   const numero=(valor,rotulo)=>h('div',{className:'numero'},h('b',{},valor),h('span',{},rotulo));
   // Minutos por dia nos últimos 14 dias.
@@ -70,7 +70,7 @@ function relatorio(treinos,{meta=4,nome=''}={}){
   return[
     h('div',{className:'numeros'},numero(`${diasDe(semana)}/${meta}`,'dias na semana'),numero(minutos(somaSeg(semana)),'min na semana'),numero(String(sequencia(treinos)),'dias seguidos')),
     h('h2',{},'Minutos por dia'),grafico,
-    porExercicio.length?[h('h2',{},'Por exercício, em 30 dias'),h('div',{className:'rolagem'},tabela)]:null,
+    porExercicio.length?[h('h2',{},'Em 30 dias'),h('div',{className:'rolagem'},tabela)]:null,
     h('h2',{},'Histórico'),historico,mais,copiar
   ];
 }

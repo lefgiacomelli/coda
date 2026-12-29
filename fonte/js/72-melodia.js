@@ -63,16 +63,16 @@ const NOME_SEMITONS={1:'meio tom',2:'um tom',3:'uma 3ª menor',4:'uma 3ª maior'
 const ouvirNota=(m,dur=1.6)=>{nota(m,0,dur,.34);return dur};
 
 EXERCICIOS.push(
-  {id:'mel-grau',cat:'melodia',nome:'Que grau é este?',resumo:'Depois da cadência, diga o grau da nota.',rodadas:10,niveis:NIVEIS_GRAU,
+  {id:'mel-grau',cat:'melodia',nome:'Grau',rodadas:10,niveis:NIVEIS_GRAU,
    gerar(n){
      const tom=tomParaGrau(n),t=tonicaNaFaixa(tom,55,72),alvo=alvoDeGrau(n,tom,t),escr=alvo.nota;
-     return{tipo:'escolha',enunciado:'Que grau é a nota que vem depois da cadência?',
+     return{tipo:'escolha',enunciado:'Que grau é a nota?',
        colunas:GRAUS[n].cromatico?4:alvo.rotulos.length>4?4:3,opcoes:alvo.rotulos,certa:alvo.indice,item:alvo.nome,
        explicacao:`Era ${alvo.nome.replace(' · ',', ')}: em ${tom.nome}, a nota ${nomeDe(escr)}.`,
        tocar:()=>depoisDaCadencia(t,tom.modo,d=>{nota(alvo.midi,d,1.6,.36);return 1.6}),
        aoErrar:()=>depoisDaCadencia(t,tom.modo,d=>{nota(alvo.midi,d,1,.36);nota(t,d+1.1,1.2,.3);return 2.3})};
    }},
-  {id:'mel-intervalo',cat:'melodia',nome:'Intervalo no tom',resumo:'Nomeie o intervalo dentro de uma tonalidade.',rodadas:10,
+  {id:'mel-intervalo',cat:'melodia',nome:'Intervalo',rodadas:10,
    niveis:['2ª ou 3ª','Até a 5ª','Até a 8ª','Descendentes','Todos, maiores e menores'],
    gerar(n){
      const cfg=INT_NIVEL[n],tom=sorteioDeTom([-3,-2,-1,0,1,2,3],n===4&&rnd(3)===0?'m':'M'),t=tonicaNaFaixa(tom,55,72),o=oitavaDe(tom,t);
@@ -82,47 +82,47 @@ EXERCICIOS.push(
      const a=grau(tom,de,o,!cfg.qualidade),b=grau(tom,de+dir*salto,o,!cfg.qualidade),iv=qualIntervalo(a,b);
      const opcoes=cfg.qualidade?QUALIDADES:cfg.graus.map(g=>g===7?'8ª':`${g+1}ª`);
      const rotulo=cfg.qualidade?iv.nome:(salto===7?'8ª':`${salto+1}ª`);
-     return{tipo:'escolha',enunciado:'Que intervalo há entre as duas notas depois da cadência?',
+     return{tipo:'escolha',enunciado:'Que intervalo?',
        colunas:cfg.qualidade?3:opcoes.length>3?4:2,opcoes,certa:opcoes.indexOf(rotulo),item:iv.nome,
        explicacao:`${nomeDe(a)} → ${nomeDe(b)}, ${iv.nome} ${dir>0?'ascendente':'descendente'} em ${tom.nome}.`,
        tocar:()=>depoisDaCadencia(t,tom.modo,d=>melodia([midiDe(a),midiDe(b)],.85,d,.36))};
    }},
-  {id:'mel-ditado',cat:'melodia',nome:'Ditado no teclado',resumo:'Ouça a melodia e toque no teclado.',rodadas:6,
+  {id:'mel-ditado',cat:'melodia',nome:'Ditado',rodadas:6,
    niveis:['3 notas por grau conjunto','4 notas, com terças','5 notas, com saltos','Outras tonalidades','Modo menor'],
    gerar(n){
      const cfg=DITADO[n],tom=tonalidade(sortear(cfg.tons),cfg.modo),t=tonicaNaFaixa(tom,60,72);
      let notas,midis;
      do{notas=melodiaDiatonica(tom,oitavaDe(tom,t),cfg);midis=notas.map(midiDe)}while(midis.some(m=>m<57||m>77));
-     return{tipo:'teclado',enunciado:`Em ${tom.nome}. Toque a melodia inteira; a primeira nota está marcada.`,
+     return{tipo:'teclado',enunciado:`Toque a melodia · ${tom.nome}`,
        de:57,ate:77,esperado:midis,item:`${cfg.notas} notas em ${tom.nome}`,
        explicacao:`A melodia era ${notas.map(nomeDe).join(', ')}.`,
        tocar:()=>depoisDaCadencia(t,tom.modo,d=>melodia(midis,.75,d,.36))};
    }},
-  {id:'mel-igual',cat:'melodia',nome:'Cante a nota',resumo:'Cante a mesma nota que soou.',mic:true,rodadas:6,
+  {id:'mel-igual',cat:'melodia',nome:'Cante a nota',mic:true,rodadas:6,
    niveis:CENTS.map(c=>`Tolerância de ±${c} cents`),
    gerar(n,{voz}){
      const m=notaCantavel(voz);
-     return{tipo:'canto',enunciado:'Ouça e cante a mesma nota.',tolerancia:CENTS[n],sustentar:1,
+     return{tipo:'canto',enunciado:'Cante a mesma nota',tolerancia:CENTS[n],
        referencia:()=>ouvirNota(m),alvos:[{f:frequencia(m)}],item:nomeMidi(m),
        explicacao:`A nota era ${nomeMidi(m)}.`,gabarito:()=>ouvirNota(m)};
    }},
-  {id:'mel-cantar-intervalo',cat:'melodia',nome:'Cante o intervalo',resumo:'Cante acima ou abaixo da nota que soou.',mic:true,rodadas:6,
+  {id:'mel-cantar-intervalo',cat:'melodia',nome:'Cante o intervalo',mic:true,rodadas:6,
    niveis:CANTAR_INTERVALO.map(c=>c.nome),
    gerar(n,{voz}){
      const [s,dir]=sortearNovo(CANTAR_INTERVALO[n].opcoes,'ci'+n);
      let m;do{m=notaCantavel(voz,0,0)}while(m+dir*s<voz.lo||m+dir*s>voz.hi);
      const pedido=`${NOME_SEMITONS[s]} ${dir>0?'acima':'abaixo'}`,alvo=m+dir*s;
-     return{tipo:'canto',enunciado:`Cante ${pedido} da nota que vai soar.`,tolerancia:n===0?30:35,sustentar:1,
+     return{tipo:'canto',enunciado:`Cante ${pedido}`,tolerancia:n===0?30:35,
        referencia:()=>ouvirNota(m),alvos:[{f:frequencia(alvo)}],item:pedido,
        explicacao:`Soou ${nomeMidi(m)}; ${pedido} é ${nomeMidi(alvo)}.`,gabarito:()=>melodia([m,alvo],.9)};
    }},
-  {id:'mel-cantar-grau',cat:'melodia',nome:'Cante o grau',resumo:'Ouça o tom e cante o grau pedido.',mic:true,rodadas:6,
+  {id:'mel-cantar-grau',cat:'melodia',nome:'Cante o grau',mic:true,rodadas:6,
    niveis:['Graus 1, 3 e 5','Escala maior','Escala menor','Com cromáticos'],
    gerar(n,{voz}){
      const nivelGrau=[0,2,3,4][n],tom=sorteioDeTom([-3,-2,-1,0,1,2,3],GRAUS[nivelGrau].modo),t=tonicaNaFaixa(tom,voz.lo+1,voz.hi);
      let alvo;do{alvo=alvoDeGrau(nivelGrau,tom,t)}while(n>0&&alvo.midi===t);
      const nomeAlvo=GRAUS[nivelGrau].cromatico?`o grau ${alvo.nome.replace(' · ',', ')}`:`o ${alvo.nome}`;
-     return{tipo:'canto',enunciado:`Cante ${nomeAlvo} de ${tom.nome}.`,tolerancia:35,sustentar:1,
+     return{tipo:'canto',enunciado:`Cante ${nomeAlvo} · ${tom.nome}`,tolerancia:35,
        referencia:()=>cadencia(t,tom.modo),alvos:[{f:frequencia(alvo.midi)}],item:alvo.nome,
        explicacao:`Em ${tom.nome}, era ${nomeDe(alvo.nota)}.`,gabarito:()=>melodia([t,alvo.midi],.9)};
    }}

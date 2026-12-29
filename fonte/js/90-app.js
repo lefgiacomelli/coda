@@ -36,7 +36,7 @@ async function comecar(){
   }
 
   function entrar(mensagem){
-    $abas.hidden=true;
+    $abas.hidden=true;$titulo.textContent='Percepção';
     const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');
     const ok=h('button',{type:'submit',className:'principal'},'Entrar');
@@ -51,7 +51,7 @@ async function comecar(){
         await inicio();
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
-    }},h('p',{},'Digite o código que o regente te passou.'),campo,erro,ok),
+    }},campo,erro,ok),
     botao('Sou o regente',loginRegente,'link'));
   }
 

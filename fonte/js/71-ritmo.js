@@ -53,16 +53,16 @@ function variar(cels,n){
 }
 
 EXERCICIOS.push(
-  {id:'rit-ler',cat:'ritmo',nome:'Leia e bata',resumo:'Leia o ritmo e toque na tela no tempo.',rodadas:5,niveis:NIVEIS_RITMO,
+  {id:'rit-ler',cat:'ritmo',nome:'Leia e bata',rodadas:5,niveis:NIVEIS_RITMO,
    gerar(n){return{tipo:'ritmo',enunciado:'Toque este ritmo.',compassos:emCompassos(frase(n)),formula:formulaDe(n),bpm:ANDAMENTO[n],item:NIVEIS_RITMO[n].toLowerCase()}}},
-  {id:'rit-eco',cat:'ritmo',nome:'Eco rítmico',resumo:'Ouça e repita, sem ver a partitura.',rodadas:5,niveis:NIVEIS_RITMO,
+  {id:'rit-eco',cat:'ritmo',nome:'Eco',rodadas:5,niveis:NIVEIS_RITMO,
    gerar(n){return{tipo:'ritmo',oculto:true,enunciado:'Ouça e repita.',compassos:emCompassos(frase(n)),formula:formulaDe(n),bpm:ANDAMENTO[n],item:NIVEIS_RITMO[n].toLowerCase()}}},
-  {id:'rit-qual',cat:'ritmo',nome:'Qual ritmo você ouviu?',resumo:'Escolha a partitura que corresponde ao que soou.',rodadas:6,niveis:NIVEIS_RITMO,
+  {id:'rit-qual',cat:'ritmo',nome:'Qual ritmo?',rodadas:6,niveis:NIVEIS_RITMO,
    gerar(n){
      const certa=frase(n),vistas=new Set([assinatura(certa)]),ops=[certa];
      for(let i=0;ops.length<3&&i<60;i++){const v=variar(i%2?certa:ops[ops.length-1],n),a=assinatura(v);if(!vistas.has(a)){vistas.add(a);ops.push(v)}}
      const ordem=embaralhar(ops),bpm=ANDAMENTO[n],composto=n===5,s16=60/bpm/(composto?6:4),tempo=60/bpm;
-     return{tipo:'escolha',enunciado:'Qual destes ritmos você ouviu?',colunas:1,
+     return{tipo:'escolha',enunciado:'Qual ritmo soou?',colunas:1,
        opcoes:ordem.map(c=>pautaRitmo({compassos:emCompassos(c),formula:formulaDe(n),largura:320})),
        certa:ordem.indexOf(certa),item:NIVEIS_RITMO[n].toLowerCase(),
        explicacao:'',
@@ -70,10 +70,10 @@ EXERCICIOS.push(
          for(let i=0;i<p*2;i++)estalo((p+i)*tempo,i%p===0,.09);
          tocarRitmo(emCompassos(certa),s16,p*tempo)}};
    }},
-  {id:'rit-pulso',cat:'ritmo',nome:'Pulso interno',resumo:'Mantenha o pulso quando o metrônomo some.',rodadas:3,
+  {id:'rit-pulso',cat:'ritmo',nome:'Pulso',rodadas:3,
    niveis:['Silêncio de 4 tempos','Silêncio de 8 tempos','Silêncio de 16 tempos','Andamento variado, 8 tempos'],
    gerar(n){
      const silencio=[4,8,16,8][n],bpm=n===3?sortear([52,60,96,108,120,132]):sortear([72,80,88,96]);
-     return{tipo:'pulso',enunciado:`Andamento ${bpm}.`,bpm,comSom:8,silencio,item:`${silencio} tempos a ${bpm}`};
+     return{tipo:'pulso',enunciado:`Mantenha o pulso · ${bpm}`,bpm,comSom:8,silencio,item:`${silencio} tempos a ${bpm}`};
    }}
 );

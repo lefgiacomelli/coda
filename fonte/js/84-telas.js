@@ -1,11 +1,11 @@
 // ---------- Telas ----------
 // "app" é preenchido na entrada: {modo:'cantor'|'regente', cantor, treinos, registrar(reg), sair()}.
-const app={modo:null,cantor:null,treinos:[],categoria:'ritmo',aba:null};
+const app={modo:null,cantor:null,treinos:[],aba:null};
 const $tela=document.getElementById('tela'),$abas=document.getElementById('abas'),$titulo=document.getElementById('titulo');
 
 function mostrar(...filhos){
   parar();fecharMic();
-  document.body.classList.remove('em-exercicio');
+  document.body.classList.remove('em-exercicio','sub');
   $tela.replaceChildren(...filhos.flat(9).filter(f=>f!=null&&f!==false));scrollTo(0,0);
 }
 const ICONES={
@@ -24,13 +24,16 @@ function abas(){
   }));
   $abas.hidden=false;
 }
-function marcarAba(id){app.aba=id;for(const b of $abas.children)b.classList.toggle('ativa',b.dataset.aba===id)}
+function marcarAba(id){
+  app.aba=id;
+  for(const b of $abas.children){const sim=b.dataset.aba===id;b.classList.toggle('ativa',sim);if(sim)$titulo.textContent=b.textContent}
+}
 
 const vozEscolhida=()=>guardado.ler('voz',app.cantor?.voz||null);
 const ambiente=()=>({voz:VOZES[vozEscolhida()]||VOZES.soprano});
 function escolherVoz(depois){
   const atual=vozEscolhida();
-  return h('div',{className:'linha-botoes'},Object.entries(VOZES).map(([id,v])=>
+  return h('div',{className:'linha-botoes vozes'},Object.entries(VOZES).map(([id,v])=>
     botao(v.nome,()=>{guardado.gravar('voz',id);depois()},id===atual?'marcado':'')));
 }
 
@@ -50,12 +53,42 @@ function situacao(b){
   const semana=daSemana(feitos).length;
   return{semana,hoje:feitos.some(t=>t.dia===diaAntes(0))};
 }
-const icone_mic=ex=>ex.mic?' 🎤':'';
+
+// Ícone de cada exercício (traços num quadro de 24 × 24).
+const DESENHOS={
+  'rit-ler':'M9 18a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0M9 18V5l11-2v13M20 16a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0',
+  'rit-eco':'M4 11V9a4 4 0 0 1 4-4h11M16 2l3 3-3 3M20 13v2a4 4 0 0 1-4 4H5M8 22l-3-3 3-3',
+  'rit-qual':'M3 7h7M13 7h3M19 7h2M3 12h3M9 12h8M20 12h1M3 17h11M17 17h4',
+  'rit-pulso':'M8 3h8l3 18H5zM12 15l6-9M7 16h10',
+  'mel-grau':'M2 20h5v-5h5v-5h5V5h5',
+  'mel-intervalo':'M8 18a2.6 2.1 0 1 1-5.2 0 2.6 2.1 0 0 1 5.2 0M8 18V8M21 10a2.6 2.1 0 1 1-5.2 0 2.6 2.1 0 0 1 5.2 0M21 10V2',
+  'mel-ditado':'M3 5h18v14H3zM9 13v6M15 13v6M7.5 5v8h3V5M13.5 5v8h3V5',
+  'mel-igual':'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3',
+  'mel-cantar-intervalo':'M8 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3M2.5 12a5.5 5.5 0 0 0 11 0M8 18v3M19 15V4M16 7l3-3 3 3',
+  'mel-cantar-grau':'M7 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3M1.5 12a5.5 5.5 0 0 0 11 0M7 18v3M14 17h3v-5h3V7h3',
+  'har-voz':'M3 5h18M3 11h6l4-3h8M3 15h18M3 20h18',
+  'har-acorde':'M13 18.5a4 2.5 0 1 1-8 0 4 2.5 0 0 1 8 0M13 13a4 2.5 0 1 1-8 0 4 2.5 0 0 1 8 0M13 7.5a4 2.5 0 1 1-8 0 4 2.5 0 0 1 8 0M13 18.5V2',
+  'har-cadencia':'M3 12h11M10 8l4 4-4 4M18 4v16M21.5 4v16',
+  'har-afinado':'M8 3v8a4 4 0 0 0 8 0V3M12 15v6',
+  'har-completar':'M10 18a3.5 2.4 0 1 1-7 0 3.5 2.4 0 0 1 7 0M10 12a3.5 2.4 0 1 1-7 0 3.5 2.4 0 0 1 7 0M17 4v10M12.5 9h9',
+  'lei-nota':'M3 6h18M3 10h18M3 14h3M17 14h4M3 18h18M14 14a3 2.3 0 1 1-6 0 3 2.3 0 0 1 6 0M14 14V3',
+  'lei-armadura':'M9 3v18M15 2v18M5 10l14-3M5 17l14-3',
+  'lei-erro':'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5M11 7.5v4M11 14.5v.2',
+  'lei-partitura':'M6 2h9l4 4v16H6zM9 9h7M9 13h7M9 17h4',
+  'lei-solfejo':'M2 7h8M2 12h8M2 17h8M17 4a2.5 2.5 0 0 0-2.5 2.5v5a2.5 2.5 0 0 0 5 0v-5A2.5 2.5 0 0 0 17 4M12.5 11.5a4.5 4.5 0 0 0 9 0M17 16v4',
+  afinador:'M8 3v8a4 4 0 0 0 8 0V3M12 15v6',
+  teclado:'M3 5h18v14H3zM9 13v6M15 13v6M7.5 5v8h3V5M13.5 5v8h3V5',
+  metronomo:'M8 3h8l3 18H5zM12 15l6-9M7 16h10'
+};
+const desenho=id=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:DESENHOS[id]}));
+// Círculo colorido pelo grupo do exercício.
+const bola=(id,grupo)=>h('span',{className:'bola '+grupo},desenho(id));
+const atalho=(id,grupo,nome,abrir)=>{const b=h('button',{type:'button',className:'atalho',onclick:abrir},bola(id,grupo),h('span',{},nome));b.dataset.id=id;return b};
 
 function telaHoje(){
   marcarAba('hoje');
   const c=app.cantor,propria=blocosValidos(c.trilha),trilha=propria.length?propria:TRILHA_INICIAL;
-  const meta=c.meta||4,semana=daSemana(app.treinos),feitosNaSemana=new Set(semana.map(t=>t.dia));
+  const semana=daSemana(app.treinos),feitosNaSemana=new Set(semana.map(t=>t.dia));
   const hoje=new Date(),segunda=(hoje.getDay()+6)%7;
   const bolinhas=h('div',{className:'semana'},['S','T','Q','Q','S','S','D'].map((l,i)=>{
     const dia=diaAntes(segunda-i);
@@ -64,56 +97,55 @@ function telaHoje(){
   const pendentes=trilha.filter(b=>{const s=situacao(b);return!s.hoje&&s.semana<(b.vezes||3)});
   const seguir=(lista,i)=>{
     const b=lista[i],prox=lista[i+1];
-    abrirExercicio(exercicio(b.ex),b.nivel,{rodadas:rodadasDe(b),posicao:lista.length>1?`bloco ${i+1} de ${lista.length}`:'',aoSair:telaHoje,
+    abrirExercicio(exercicio(b.ex),b.nivel,{rodadas:rodadasDe(b),aoSair:telaHoje,
       seguinte:prox&&{nome:exercicio(prox.ex).nome,abrir:()=>seguir(lista,i+1)}});
   };
   mostrar(
-    h('p',{className:'ola'},'Olá, '+c.nome+'.'),
-    !vozEscolhida()&&h('div',{className:'cartao'},h('p',{},h('b',{},'Qual é a sua voz?'),' Isso ajusta a clave e a altura dos exercícios cantados.'),escolherVoz(telaHoje)),
+    !vozEscolhida()&&h('div',{className:'cartao'},h('p',{},h('b',{},'Sua voz')),escolherVoz(telaHoje)),
     bolinhas,
-    h('p',{className:'mute'},`Meta: ${meta} dias na semana. ${minutos(somaSeg(semana))} min treinados nesta semana.`),
-    h('h2',{},propria.length?'Sua trilha':'Trilha inicial'),
-    !propria.length&&aviso('O regente ainda não montou a sua trilha. Comece por esta.'),
-    pendentes.length?botao(`Começar o treino de hoje · ${pendentes.length} ${pendentes.length===1?'bloco':'blocos'}`,()=>seguir(pendentes,0),'principal')
-      :h('p',{className:'parabens'},'✓ Treino de hoje em dia.'),
+    pendentes.length?botao('Começar',()=>seguir(pendentes,0),'principal')
+      :h('p',{className:'parabens'},'✓ Em dia'),
     trilha.map(b=>{
-      const ex=exercicio(b.ex),s=situacao(b),vezes=b.vezes||3;
-      return h('button',{type:'button',className:'cartao bloco'+(s.hoje?' feito':''),onclick:()=>seguir([b],0)},
-        h('span',{className:'estado'},s.hoje||s.semana>=vezes?'✓':''),
-        h('span',{},h('b',{},ex.nome+icone_mic(ex)),h('small',{},`${ex.niveis[b.nivel-1]} · ${rodadasDe(b)} ${rodadasDe(b)===1?'rodada':'rodadas'}`)),
-        h('span',{className:'contagem'},`${Math.min(s.semana,vezes)}/${vezes}`));
-    }),
-    aviso('O número à direita é quantas vezes você já fez o bloco nesta semana.'));
+      const ex=exercicio(b.ex),s=situacao(b),vezes=b.vezes||3,feitas=Math.min(s.semana,vezes);
+      const barra=h('i');barra.style.width=100*feitas/vezes+'%';
+      const cartao=h('button',{type:'button',className:'cartao bloco '+ex.cat+(s.hoje?' feito':''),onclick:()=>seguir([b],0)},
+        bola(ex.id,ex.cat),
+        h('span',{className:'meio'},h('b',{},ex.nome),h('span',{className:'trilho'},barra)),
+        h('span',{className:'lado'},h('span',{className:'etiqueta'},'Nível '+b.nivel),h('span',{className:'contagem'},s.hoje?'✓':`${feitas}/${vezes}`)));
+      cartao.setAttribute('aria-label',`${ex.nome}, nível ${b.nivel}, ${feitas} de ${vezes} nesta semana`);
+      return cartao;
+    }));
 }
 
 // ---------- Todos os treinos ----------
-function telaTreinos(categoria=app.categoria){
-  marcarAba('treinos');app.categoria=categoria;
+function telaTreinos(){
+  marcarAba('treinos');
   mostrar(
-    h('div',{className:'categorias'},CATEGORIAS.map(([id,nome])=>botao(nome,()=>telaTreinos(id),id===categoria?'marcado':''))),
-    EXERCICIOS.filter(e=>e.cat===categoria).map(e=>h('button',{type:'button',className:'cartao exercicio-item',onclick:()=>telaExercicio(e)},
-      h('b',{},e.nome+icone_mic(e)),h('small',{},e.resumo))),
-    app.modo==='regente'&&aviso('Modo de teste: o que você fizer aqui não entra em nenhum histórico.'));
+    CATEGORIAS.map(([id,nome])=>[h('h2',{className:'grupo '+id},nome),
+      h('div',{className:'grade'},EXERCICIOS.filter(e=>e.cat===id).map(e=>atalho(e.id,id,e.nome,()=>telaExercicio(e))))]),
+    app.modo==='regente'&&aviso('Teste: nada fica registrado.'));
 }
 function telaExercicio(ex){
   marcarAba('treinos');
   const feitos=app.modo==='cantor'?app.treinos.filter(t=>t.ex===ex.id):[];
   let nivel=Math.min(guardado.ler('nivel.'+ex.id,1),ex.niveis.length);
-  const lista=h('div',{className:'niveis'});
-  const desenhar=()=>lista.replaceChildren(...ex.niveis.map((nome,i)=>{
-    const p=pctDe(feitos.filter(t=>t.nivel===i+1));
-    const b=h('button',{type:'button',className:nivel===i+1?'marcado':'',onclick:()=>{nivel=i+1;desenhar()}},
-      h('span',{className:'n'},String(i+1)),h('span',{},nome),h('span',{className:'mute'},p==null?'':p+'%'));
-    b.setAttribute('aria-pressed',nivel===i+1);return b;
-  }));
+  const lista=h('div',{className:'niveis'}),qual=h('p',{className:'qual'});
+  const desenhar=()=>{
+    lista.replaceChildren(...ex.niveis.map((nome,i)=>{
+      const b=h('button',{type:'button',className:nivel===i+1?'marcado':'',onclick:()=>{nivel=i+1;desenhar()}},String(i+1));
+      b.setAttribute('aria-pressed',nivel===i+1);b.setAttribute('aria-label',`Nível ${i+1}: ${nome}`);return b;
+    }));
+    const p=pctDe(feitos.filter(t=>t.nivel===nivel));
+    qual.textContent=ex.niveis[nivel-1]+(p==null?'':` · ${p}%`);
+  };
   desenhar();
   mostrar(
-    botao('‹ Treinos',()=>telaTreinos(),'link'),
-    h('h2',{},ex.nome+icone_mic(ex)),aviso(ex.resumo),
-    ex.mic&&aviso('Usa o microfone. O som é analisado no aparelho e não é gravado. Procure um lugar silencioso.'),
-    (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Sua voz'),escolherVoz(()=>telaExercicio(ex))],
-    h('h3',{},'Nível'),lista,
+    botao('‹ Treinos',telaTreinos,'link'),
+    h('div',{className:'cabeca'},bola(ex.id,ex.cat),h('h2',{},ex.nome)),
+    (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Voz'),escolherVoz(()=>telaExercicio(ex))],
+    h('h3',{},'Nível'),lista,qual,
     botao('Começar',()=>{acordar();abrirExercicio(ex,nivel,{aoSair:()=>telaExercicio(ex)})},'principal'));
+  telaDeDentro();
 }
 
 // ---------- Progresso ----------
@@ -132,34 +164,47 @@ function telaAjustes(){
   desenharTimbres();
   const fone=h('input',{type:'checkbox',checked:guardado.ler('fone',false),onchange:ev=>guardado.gravar('fone',ev.target.checked)});
   mostrar(
-    h('h2',{},'Sua voz'),escolherVoz(telaAjustes),
-    h('h2',{},'Timbre das notas'),timbre,
-    h('h2',{},'Fone de ouvido'),h('label',{},fone,'Uso fone: o bordão continua enquanto canto'),
-    h('h2',{},'Ferramentas'),
-    botao('Afinador',telaAfinador,'largo'),botao('Teclado',telaTeclado,'largo'),botao('Metrônomo',telaMetronomo,'largo'),
-    h('h2',{},'Conta'),botao('Sair',()=>app.sair(),'link'),
+    h('div',{className:'grade'},atalho('afinador','ferramenta','Afinador',telaAfinador),atalho('teclado','ferramenta','Teclado',telaTeclado),atalho('metronomo','ferramenta','Metrônomo',telaMetronomo)),
+    h('h3',{},'Voz'),escolherVoz(telaAjustes),
+    h('h3',{},'Timbre'),timbre,
+    h('label',{},fone,'Uso fone de ouvido'),
+    botao('Sair da conta',()=>app.sair(),'link'),
     h('p',{className:'mute'},'Versão {{VERSAO}}'));
 }
+// Telas de dentro não repetem o nome da aba no alto.
+const telaDeDentro=()=>document.body.classList.add('sub');
 const voltarAjustes=()=>botao('‹ Ajustes',telaAjustes,'link');
 function telaAfinador(){
-  const nome=h('p',{className:'placar'},'–'),cents=h('p',{className:'dica'},''),med=medidor(20),erro=h('p',{className:'erro'});
+  const nome=h('p',{className:'placar'},'–'),cents=h('p',{className:'cents'},' '),graf=graficoDeAltura({segundos:6,meia:3});
+  const sinal=h('small',{className:'sinal'}),erro=h('p',{className:'erro'}),corpo=h('div',{hidden:true},nome,cents,graf.el,sinal);
   let relogio=null;
-  const ligar=botao('🎤  Ligar o afinador',async()=>{
+  const ligar=botao('Ligar',async()=>{
+    erro.textContent='';
     try{await abrirMic()}catch(e){console.error(e);erro.textContent=erroDoMic(e);return}
     if(!nome.isConnected)return fecharMic();
-    ligar.hidden=true;
-    const recentes=[];
+    ligar.hidden=true;corpo.hidden=false;
+    const pontos=[];let mudo=0;
+    clearInterval(relogio);
     relogio=setInterval(()=>{
       if(document.hidden)fecharMic();
       if(!nome.isConnected||!mic){ligar.hidden=false;return clearInterval(relogio)}
-      const hz=mic.ler();
-      if(!hz){recentes.length=0;med.mostrar(null);return}
-      recentes.push(69+12*Math.log2(hz/440));if(recentes.length>5)recentes.shift();
-      const v=[...recentes].sort((a,b)=>a-b)[recentes.length>>1],m=Math.round(v),c=Math.round((v-m)*100);
-      nome.textContent=comOitava(m);med.mostrar(c);cents.textContent=c===0?'Em cheio':`${c>0?'+':'−'}${Math.abs(c)} cents`;
-    },60);
+      const t=performance.now()/1000,{hz,nivel}=mic.ler(),m=hz?midiDeHz(hz):null;
+      pontos.push({t,m});if(pontos.length>400)pontos.shift();
+      graf.desenhar(pontos,t,{});
+      // A nota escrita é a média do último meio segundo: o vibrato não faz o número pular.
+      const v=alturaSuave(pontos,t,.8);
+      mudo=m==null?mudo+1:0;
+      if(v!=null&&mudo<12){
+        const n=Math.round(v),c=Math.round((v-n)*100);
+        nome.textContent=comOitava(n);cents.textContent=c===0?'0 cents':`${c>0?'+':'−'}${Math.abs(c)} cents`;
+        cents.classList.toggle('afinado',Math.abs(c)<=10);
+      }else{nome.textContent='–';cents.textContent=' ';cents.classList.remove('afinado')}
+      // Linha de diagnóstico: ajuda a descobrir o que o aparelho está entregando.
+      if(pontos.length%10===0)sinal.textContent=`sinal ${nivel>0?Math.round(20*Math.log10(nivel)):'−∞'} dB · ${Math.round(mic.taxa/1000)} kHz`;
+    },45);
   },'principal');
-  mostrar(voltarAjustes(),h('h2',{},'Afinador'),nome,med.el,cents,ligar,erro,aviso('Temperamento igual, Lá = 440 Hz.'));
+  ligar.prepend(iconeMic());
+  mostrar(voltarAjustes(),h('h2',{},'Afinador'),corpo,ligar,erro);telaDeDentro();
 }
 function telaTeclado(){
   const tocado=h('p',{className:'placar'},'–');
@@ -169,6 +214,7 @@ function telaTeclado(){
   desenhar();
   mostrar(voltarAjustes(),h('h2',{},'Teclado'),tocado,lugar,
     h('div',{className:'linha-botoes'},botao('‹ Mais grave',()=>{de=Math.max(36,de-12);desenhar()}),botao('Mais agudo ›',()=>{de=Math.min(72,de+12);desenhar()})));
+  telaDeDentro();
 }
 function telaMetronomo(){
   let bpm=guardado.ler('bpm',72),por=4,relogio=null,proximo=0,batida=0;
@@ -186,5 +232,5 @@ function telaMetronomo(){
   const tempos=h('div',{className:'linha-botoes'});
   const desenhar=()=>tempos.replaceChildren(...[2,3,4,6].map(n=>botao(`${n} tempos`,()=>{por=n;batida=0;desenhar()},n===por?'marcado':'')));
   desenhar();
-  mostrar(voltarAjustes(),h('h2',{},'Metrônomo'),valor,desliza,tempos,ligar);
+  mostrar(voltarAjustes(),h('h2',{},'Metrônomo'),valor,desliza,tempos,ligar);telaDeDentro();
 }

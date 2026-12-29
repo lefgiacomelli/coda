@@ -7,6 +7,7 @@ const botao=(t,onclick,className='')=>h('button',{type:'button',onclick,classNam
 const rnd=n=>Math.floor(Math.random()*n);
 const sortear=a=>a[rnd(a.length)];
 const embaralhar=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=rnd(i+1);[b[i],b[j]]=[b[j],b[i]]}return b};
+const iconeMic=()=>svg('svg',{viewBox:'0 0 24 24',class:'mic','aria-hidden':'true'},svg('path',{d:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3'}));
 // Sorteia evitando repetir o anterior.
 function sortearNovo(lista,chave){const m=sortearNovo.ultimos||(sortearNovo.ultimos={});let x,i=0;do x=sortear(lista);while(lista.length>1&&JSON.stringify(x)===m[chave]&&++i<20);m[chave]=JSON.stringify(x);return x}
 

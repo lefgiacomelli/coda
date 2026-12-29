@@ -2,8 +2,8 @@
 // Tudo é sintetizado no aparelho (nada para baixar) e a altura é exata, o que permite a afinação justa.
 // Para trocar ou acrescentar um timbre, basta um novo item em TIMBRES.
 const TIMBRES={
-  suave:{nome:'Suave (flauta/órgão)',tocar:sintetizar([1,.38,.2,.09,.05],{ataque:.04,solta:.12,corte:4200,ganho:.62})},
-  voz:{nome:'Voz (vogal "a")',tocar:cantarVogal},
+  suave:{nome:'Suave',tocar:sintetizar([1,.38,.2,.09,.05],{ataque:.04,solta:.12,corte:4200,ganho:.62})},
+  voz:{nome:'Voz',tocar:cantarVogal},
   piano:{nome:'Piano',tocar:sintetizar([1,.55,.32,.18,.12,.07,.04],{ataque:.006,solta:.18,corte:5200,ganho:.8,decai:true})}
 };
 let audio=null,saida=null,soando=new Set(),gravando=false;

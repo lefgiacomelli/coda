@@ -54,83 +54,106 @@ const RESPOSTAS={
       api.responder(certo,{item:q.item,texto:q.explicacao});
     }}));
     desenhar({});
-    const el=h('div',{},botaoOuvir(q.tocar),lugar,aviso('Toque na nota que soou diferente.'));
+    const el=h('div',{},botaoOuvir(q.tocar),lugar);
     tocarLogo(q.tocar);
     return{el};
   },
 
+  // A barrinha enche enquanto a pessoa canta; vale a afinação média do trecho final.
   canto(q,api){
-    let relogio=null,ouvirDe=0,atual=0,firme=0,antes=0,passado=0,feito=false,recentes=[],desvios=[],todos=[];
-    const dica=h('p',{className:'dica'},''),med=medidor(q.tolerancia*2),lugar=h('div');
+    const fone=guardado.ler('fone',false),encher=q.encher||2,pontos=[],notas=[];
+    let estado='parado',relogio=null,atual=0,voz=[],cantado=0,antes=0,silencio=0,ouvirDe=0,semVoz=0,anterior=null,feito=false,vez=0;
+    const dica=h('p',{className:'dica'}),lugar=h('div'),graf=graficoDeAltura(),cheio=h('i'),barra=h('div',{className:'sustento'},cheio);
     dica.setAttribute('aria-live','polite');
-    const fone=guardado.ler('fone',false);
-    const desenharVisual=()=>{if(q.visual)lugar.replaceChildren(q.visual(atual))};
-    const sustentar=q.sustentar||1,limite=q.limite||12;
-    const passos=q.alvos.length>1?h('p',{className:'mute'},''):null;
-    function tocarReferencia(){
-      acordar();parar();
-      const dur=q.referencia(fone);
-      ouvirDe=performance.now()+dur*1000+250;recentes=[];firme=0;
-    }
-    function fim(certo,extra){
-      if(feito)return;feito=true;clearInterval(relogio);parar();
-      med.mostrar(null);ouvir.hidden=pular.hidden=true;
-      const media=todos.length?Math.round(todos.reduce((s,v)=>s+v,0)/todos.length):null;
-      const afina=media==null?'':media===0?'Afinação em cheio. ':`Você ficou em média ${Math.abs(media)} cents ${media>0?'acima':'abaixo'}. `;
-      dica.textContent='';
-      api.responder(certo,{item:q.item,texto:(extra?extra+' ':'')+(certo?afina:'')+(q.explicacao||''),cents:certo?media:null});
-      if(!certo&&q.gabarito){acordar();q.gabarito()}
+    const passos=q.alvos.length>1;
+    const desenharVisual=()=>{if(q.visual)lugar.replaceChildren(q.visual(atual,notas))};
+    const agora=()=>performance.now()/1000;
+    const zerar=()=>{voz=[];cantado=0;cheio.style.width='0'};
+    const esperar=seg=>new Promise(ok=>setTimeout(ok,seg*1000));
+    const vivo=v=>v===vez&&el.isConnected&&!feito;
+    // Toca a referência com o microfone desligado (o iPhone abaixa o som enquanto ele está ligado) e depois ouve.
+    async function ciclo(){
+      const v=++vez;clearInterval(relogio);estado='tocando';erro.textContent='';
+      comecarB.hidden=true;corpo.hidden=false;zerar();pontos.length=0;graf.desenhar(pontos,agora(),{});
+      try{
+        if(fone){await abrirMic();if(!vivo(v))return fecharMic()}else fecharMic();
+        acordar();parar();
+        dica.textContent='Ouça…';
+        const dur=q.referencia(fone);
+        await esperar(dur+.15);if(!vivo(v))return;
+        await abrirMic();if(!vivo(v))return fecharMic();
+      }catch(e){console.error(e);if(!vivo(v))return;erro.textContent=erroDoMic(e);corpo.hidden=true;comecarB.hidden=false;comecarB.disabled=false;return}
+      estado='cantando';ouvirDe=agora()+.1;antes=0;semVoz=0;silencio=0;
+      dica.textContent='Cante';relogio=setInterval(medir,45);
     }
     function medir(){
       if(!el.isConnected){clearInterval(relogio);return}
-      const agora=performance.now();
-      if(!mic)return;
-      if(agora<ouvirDe){dica.textContent='Ouça…';antes=0;med.mostrar(null);return}
-      const passo=antes?Math.min((agora-antes)/1000,.15):0;antes=agora;passado+=passo;
-      if(passado>limite)return fim(false,'Tempo esgotado.');
-      const hz=mic.ler(),alvo=q.alvos[atual];
-      if(hz==null){recentes=[];firme=Math.max(0,firme-passo);med.mostrar(null);dica.textContent='Cante!'}
-      else{
-        // Mediana das últimas leituras, para o ponteiro não tremer.
-        recentes.push(desvioDe(hz,alvo.f));if(recentes.length>5)recentes.shift();
-        const c=[...recentes].sort((a,b)=>a-b)[recentes.length>>1];
-        med.mostrar(c);
-        if(Math.abs(c)<=q.tolerancia){firme+=passo;desvios.push(c);dica.textContent='Aí! Segure.'}
-        else{
-          firme=Math.max(0,firme-2*passo);if(!firme)desvios=[];
-          dica.textContent=c<0?(c<-100?'Bem mais agudo ↑':'Suba um pouco ↑'):(c>100?'Bem mais grave ↓':'Desça um pouco ↓');
-        }
+      const t=agora();if(!mic||t<ouvirDe)return;
+      const passo=antes?Math.min(t-antes,.15):0;antes=t;
+      const{hz}=mic.ler(),m=hz?midiDeHz(hz):null,alvo=q.alvos[atual];
+      pontos.push({t,m});if(pontos.length>400)pontos.shift();
+      graf.desenhar(pontos,t,{alvo:midiDeHz(alvo.f),tolerancia:q.tolerancia});
+      // Na melodia, a nota seguinte só conta depois de a voz mudar ou parar.
+      if(anterior!=null){
+        const mudou=m==null||Math.abs(desvioDe(hz,frequencia(anterior)))>80;
+        if(!mudou&&t<ouvirDe+1)return;anterior=null;
       }
-      med.encher(firme/sustentar);
-      if(firme>=sustentar){
-        todos.push(...desvios);atual++;firme=0;passado=0;desvios=[];recentes=[];
-        if(atual>=q.alvos.length){med.encher(1);return fim(true)}
-        ouvirDe=performance.now()+350;contar();desenharVisual();
+      if(m==null){
+        silencio+=passo;semVoz+=passo;
+        if(silencio>1.5&&cantado){zerar();dica.textContent='Cante de novo'}
+        if(semVoz>5){dica.textContent='Não estou ouvindo. Chegue mais perto.'}
+        return;
       }
+      silencio=0;semVoz=0;cantado+=passo;voz.push({t:cantado,m});
+      dica.textContent='Segure';
+      cheio.style.width=Math.min(100,100*cantado/encher)+'%';
+      if(cantado>=encher)fecharNota();
     }
-    const contar=()=>{if(passos)passos.textContent=`Nota ${atual+1} de ${q.alvos.length}`};
+    function fecharNota(){
+      // Ignora o começo (o ataque e o caminho até a nota).
+      const fim=voz.filter(p=>p.t>cantado*.4).map(p=>p.m),r=avaliarTrecho(fim,q.alvos[atual].f);
+      if(r.firmeza<.5){zerar();dica.textContent='Segure uma nota só';return}
+      notas.push({cents:Math.round(r.cents),certa:Math.abs(r.cents)<=q.tolerancia});
+      anterior=mediaAparada(fim);atual++;zerar();ouvirDe=agora()+.25;antes=0;
+      desenharVisual();
+      if(atual>=q.alvos.length)return terminar();
+      contar();
+    }
+    const sinal=c=>c===0?'0':(c>0?'+':'−')+Math.abs(c);
+    function terminar(pulou){
+      if(feito)return;feito=true;vez++;clearInterval(relogio);parar();fecharMic();
+      ouvir.hidden=pular.hidden=barra.hidden=true;dica.textContent='';
+      const certo=!pulou&&notas.length===q.alvos.length&&notas.every(n=>n.certa);
+      const media=notas.length?Math.round(notas.reduce((s,n)=>s+n.cents,0)/notas.length):null;
+      const afina=pulou?'':passos?notas.map(n=>sinal(n.cents)).join(' · ')+' cents.':`${sinal(media)} cents.`;
+      api.responder(certo,{item:q.item,texto:[afina,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
+      if(!certo&&q.gabarito){acordar();q.gabarito()}
+    }
+    const contar=()=>{if(passos)ordem.textContent=`${Math.min(atual+1,q.alvos.length)} de ${q.alvos.length}`};
+    // A primeira permissão precisa vir de um toque.
     async function comecar(){
-      erro.textContent='';comecarB.disabled=true;
+      comecarB.disabled=true;erro.textContent='';
       try{await abrirMic()}catch(e){console.error(e);erro.textContent=erroDoMic(e);comecarB.disabled=false;return}
+      guardado.gravar('micOk',true);
       if(!el.isConnected)return fecharMic();
-      comecarB.hidden=true;corpo.hidden=false;
-      tocarReferencia();clearInterval(relogio);relogio=setInterval(medir,50);
+      ciclo();
     }
-    const erro=h('p',{className:'erro'});
-    const comecarB=botao('🎤  Começar a cantar',comecar,'principal');
-    const ouvir=botaoOuvir(tocarReferencia);
-    const pular=botao('Não consegui, pular',()=>fim(false,'Pulou.'),'link');
-    const corpo=h('div',{hidden:true},ouvir,passos,med.el,dica,pular);
+    const erro=h('p',{className:'erro'}),ordem=h('p',{className:'mute'});
+    const comecarB=botao('Cantar',comecar,'principal');comecarB.prepend(iconeMic());
+    const ouvir=botaoOuvir(()=>{if(estado!=='tocando')ciclo()});
+    const pular=botao('Pular',()=>terminar(true),'link');
+    const corpo=h('div',{hidden:true},passos&&ordem,graf.el,barra,dica,ouvir,pular);
     const el=h('div',{},lugar,comecarB,erro,corpo);
     const escondeu=()=>{
       if(!document.hidden||feito)return;
-      clearInterval(relogio);parar();fecharMic();antes=0;
-      comecarB.textContent='🎤  Continuar';comecarB.hidden=false;comecarB.disabled=false;corpo.hidden=true;
+      vez++;clearInterval(relogio);parar();fecharMic();estado='parado';
+      comecarB.hidden=false;comecarB.disabled=false;corpo.hidden=true;
     };
     document.addEventListener('visibilitychange',escondeu);
     contar();desenharVisual();
-    if(mic)queueMicrotask(comecar);
-    return{el,parar(){clearInterval(relogio);document.removeEventListener('visibilitychange',escondeu)}};
+    // Depois da primeira pergunta, segue sozinho.
+    if(api.seguinte&&guardado.ler('micOk',false))queueMicrotask(ciclo);
+    return{el,parar(){vez++;clearInterval(relogio);document.removeEventListener('visibilitychange',escondeu)}};
   },
 
   ritmo(q,api){
@@ -140,7 +163,7 @@ const RESPOSTAS={
     const total=q.compassos.length*Number(q.formula.split('/')[0])*16/Number(q.formula.split('/')[1]);
     const temposTotais=total/porTempo,porCompasso=temposTotais/q.compassos.length;
     let toques=null,base=0,fimT=null,feito=false;
-    const lugar=h('div'),dica=h('p',{className:'dica'},q.oculto?'Ouça o ritmo quantas vezes quiser e depois repita.':'Leia, conte e toque quando estiver pronto.');
+    const lugar=h('div'),dica=h('p',{className:'dica'});
     const desenhar=cores=>lugar.replaceChildren(pautaRitmo({compassos:q.compassos,formula:q.formula,cores}));
     if(!q.oculto)desenhar({});
     const pad=h('button',{type:'button',className:'pad',disabled:true},'Toque aqui');
@@ -162,7 +185,7 @@ const RESPOSTAS={
       for(let i=0;i<contagem+temposTotais;i++)estalo(i*tempo,i%porCompasso===0,i<contagem?.45:.12);
       base=audio.currentTime+.06+contagem*tempo;toques=[];
       pad.disabled=false;valer.disabled=true;if(ouvir)ouvir.disabled=true;
-      dica.textContent='Contagem… entre depois dos estalos fortes.';
+      dica.textContent='Contagem…';
       fimT=setTimeout(corrigir,(contagem+temposTotais+.7)*tempo*1000);
     }
     function corrigir(){
@@ -177,8 +200,8 @@ const RESPOSTAS={
       dica.textContent='';
       api.responder(certo,{item:q.item,texto:`${certos} de ${esperado.length} no tempo${r.sobras?`, ${r.sobras} toque(s) a mais`:''}.`});
     }
-    const ouvir=q.oculto?botaoOuvir(ouvirRitmo,'Ouvir o ritmo'):null;
-    const valer=botao(q.oculto?'Agora é minha vez':'Começar',comecar,'principal');
+    const ouvir=q.oculto?botaoOuvir(ouvirRitmo,'Ouvir'):null;
+    const valer=botao(q.oculto?'Minha vez':'Começar',comecar,'principal');
     if(q.oculto){valer.disabled=true;queueMicrotask(ouvirRitmo)}
     const el=h('div',{},ouvir,lugar,dica,valer,pad);
     return{el,parar(){clearTimeout(fimT);toques=null}};
@@ -186,7 +209,7 @@ const RESPOSTAS={
 
   pulso(q,api){
     const tempo=60/q.bpm;let toques=null,base=0,fimT=null,fase=null,feito=false;
-    const dica=h('p',{className:'dica'},`Toque junto com os ${q.comSom} estalos e continue no mesmo pulso quando eles sumirem.`);
+    const dica=h('p',{className:'dica'},'Continue quando o som sumir.');
     const pad=h('button',{type:'button',className:'pad',disabled:true},'Toque o pulso');
     pad.addEventListener('pointerdown',ev=>{
       ev.preventDefault();if(!toques||!audio)return;

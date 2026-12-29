@@ -16,7 +16,7 @@ async function telaCantores(){
   const ok=h('button',{type:'submit',className:'principal'},'Criar código');
   mostrar(h('h2',{},'Cantores'),
     cantores.length?cantores.map(c=>h('button',{type:'button',className:'cartao exercicio-item',onclick:()=>telaCantor(c)},
-      h('b',{},c.nome),h('small',{},c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias'))):aviso('Nenhum cantor ainda. Crie o primeiro abaixo (pode ser você, para testar como cantor).'),
+      h('b',{},c.nome),h('small',{},c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias'))):aviso('Nenhum cantor ainda.'),
     h('h2',{},'Novo cantor'),
     h('form',{onsubmit:async ev=>{
       ev.preventDefault();const n=nome.value.trim();if(!n)return;ok.disabled=true;
@@ -29,7 +29,7 @@ function telaCantor(c,aba='relatorio'){
   marcarAba('cantores');
   const sub=h('div',{className:'categorias'},[['relatorio','Relatório'],['trilha','Trilha'],['conta','Código']].map(([id,n])=>botao(n,()=>telaCantor(c,id),id===aba?'marcado':'')));
   const conteudo=aba==='trilha'?editorDeTrilha(c):aba==='conta'?contaDoCantor(c):relatorio(c.treinos,{meta:c.meta||4,nome:c.nome});
-  mostrar(botao('‹ Cantores',telaCantores,'link'),h('h2',{},c.nome),sub,conteudo);
+  mostrar(botao('‹ Cantores',telaCantores,'link'),h('h2',{},c.nome),sub,conteudo);telaDeDentro();
 }
 
 function editorDeTrilha(c){
@@ -50,7 +50,7 @@ function editorDeTrilha(c){
       sobe.disabled=i===0;desce.disabled=i===rascunho.trilha.length-1;sobe.ariaLabel='Subir';desce.ariaLabel='Descer';
       const rodadas=[...new Set([1,2,3,4,5,6,8,10,15,20,30,rodadasDe(b)])].sort((a,z)=>a-z);
       return h('div',{className:'cartao edicao'},
-        h('b',{},`${i+1}. ${ex.nome}${icone_mic(ex)}`),
+        h('b',{},`${i+1}. ${ex.nome}`),
         escolha(ex.niveis.map((n,k)=>[k+1,`Nível ${k+1}: ${n}`]),b.nivel,v=>b.nivel=Number(v),'Nível'),
         h('div',{className:'dupla'},
           escolha(rodadas.map(n=>[n,n===1?'1 rodada':`${n} rodadas`]),rodadasDe(b),v=>b.rodadas=Number(v),'Rodadas'),
@@ -61,7 +61,7 @@ function editorDeTrilha(c){
   }
   desenhar();
   const novo=h('select',{},h('option',{value:''},'+ Adicionar bloco…'),CATEGORIAS.map(([id,nome])=>
-    h('optgroup',{label:nome},EXERCICIOS.filter(e=>e.cat===id).map(e=>h('option',{value:e.id},e.nome+icone_mic(e))))));
+    h('optgroup',{label:nome},EXERCICIOS.filter(e=>e.cat===id).map(e=>h('option',{value:e.id},e.nome)))));
   novo.ariaLabel='Adicionar bloco';
   novo.onchange=()=>{if(!novo.value)return;rascunho.trilha.push({ex:novo.value,nivel:1,rodadas:exercicio(novo.value).rodadas,vezes:3});novo.value='';mudou();desenhar()};
   const salvar=botao('Salvar trilha',async()=>{
@@ -88,7 +88,7 @@ function contaDoCantor(c){
     if(!confirm(`Remover ${c.nome} e todo o histórico? Não dá para desfazer.`))return;
     try{await banco.remover(c);listaDeCantores=null;telaCantores()}catch(e){falhouAqui(e,telaCantores)}
   };
-  return[h('p',{},'Passe este código para '+c.nome+'. Ele é digitado uma vez, na primeira abertura do app.'),
+  return[h('h3',{},'Código de entrada'),
     h('p',{className:'codigo'},c.codigo),
     botao('Gerar novo código',trocar,'largo'),botao('Remover cantor',remover,'link')];
 }

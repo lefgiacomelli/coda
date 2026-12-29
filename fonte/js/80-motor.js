@@ -30,7 +30,6 @@ function rodar(tela,opcoes){
   const sairB=botao('✕',()=>sair(),'fechar');sairB.ariaLabel='Sair do exercício';
   const raiz=h('div',{className:'exercicio'},
     h('div',{className:'topo'},sairB,h('div',{className:'progresso'},barra),contador),
-    h('p',{className:'mute rotulo'},`${ex.nome} · ${ex.niveis[nivel-1]}${opcoes.posicao?' · '+opcoes.posicao:''}`),
     enunciado,corpo,retorno);
   tela.replaceChildren(raiz);document.body.classList.add('em-exercicio');scrollTo(0,0);
 
@@ -53,7 +52,7 @@ function rodar(tela,opcoes){
     try{
       const q=ex.gerar(nivel-1,env);
       enunciado.textContent=q.enunciado;
-      atual=RESPOSTAS[q.tipo](q,{responder(certo,extra={}){
+      atual=RESPOSTAS[q.tipo](q,{seguinte:i>0,responder(certo,extra={}){
         if(respondida||encerrado)return;respondida=true;
         respostas.push({certo,item:extra.item,cents:extra.cents});
         // Guarda o que já foi feito, caso o app seja fechado no meio.
@@ -68,7 +67,7 @@ function rodar(tela,opcoes){
     barra.style.width=100*respostas.length/rodadas+'%';
     const ultima=respostas.length>=rodadas;
     const seguir=botao(ultima?'Ver resultado':'Continuar',()=>ultima?resultado():perguntar(),'principal');
-    retorno.replaceChildren(h('p',{},h('b',{},certo?'✓ Certo!':'✗ Não foi dessa vez.'),' ',texto||''),seguir);
+    retorno.replaceChildren(h('p',{},h('b',{},certo?'✓ Certo':'✗ Errou'),' ',texto||''),seguir);
     retorno.className='retorno '+(certo?'bom':'ruim');retorno.hidden=false;
     seguir.scrollIntoView({block:'nearest',behavior:'smooth'});
   }
@@ -79,13 +78,13 @@ function rodar(tela,opcoes){
       h('p',{className:'mute'},`${ex.nome} · ${ex.niveis[nivel-1]}`),
       h('p',{className:'placar'},`${reg.acertos}/${reg.total}`),
       h('h2',{},pct>=80?'Muito bem!':pct>=50?'Bom trabalho.':'Vale repetir.'),
-      h('p',{},`${pct}% de acertos em ${duracao(reg.seg)}.`),
+      h('p',{className:'mute'},`${pct}% · ${duracao(reg.seg)}`),
       reg.det&&aviso(reg.det[0].toUpperCase()+reg.det.slice(1)+'.'),
       pct>=90&&nivel<ex.niveis.length&&!opcoes.seguinte&&botao('Subir de nível',()=>{rodar(tela,{...opcoes,nivel:nivel+1})},'principal'),
       opcoes.seguinte&&botao('Próximo: '+opcoes.seguinte.nome,()=>opcoes.seguinte.abrir(),'principal'),
       botao('Concluir',sair,opcoes.seguinte||pct>=90?'largo':'principal'),
       botao('Repetir',()=>rodar(tela,opcoes),'link'),
-      !registrar&&aviso('Modo de teste: este treino não entra em nenhum histórico.')));
+      !registrar&&aviso('Teste: não fica registrado.')));
     scrollTo(0,0);
   }
   perguntar();
