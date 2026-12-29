@@ -46,7 +46,7 @@ label{display:flex;gap:10px;align-items:center;padding:8px 0}label input{width:2
 <div id="app" hidden>
 <header><h1>{{NOME}}</h1></header>
 <main id="tela"><p class="mute">Abrindo…</p></main>
-<main style="padding-top:0"><small>Versão 5</small></main>
+<main style="padding-top:0"><small>Versão 6</small></main>
 </div>
 <script>
 // Guardar dados sempre com o prefixo "percepcao." (o Escutas divide o mesmo domínio).
@@ -65,8 +65,12 @@ const FIREBASE={
   appId:'1:1071148534710:web:c3dd34477a156f5bbccf17'
 };
 
+{{AFINACAO}}
 // Catálogo: {id, nome, descricao, abrir(caixa, terminar(acertos, total))}. O id nunca muda depois de publicado.
-const EXERCICIOS=[];
+const EXERCICIOS=[
+  {id:'canto-mesma-nota',nome:'Cantar a mesma nota',descricao:'Afinação com o microfone.',abrir:exercicioDeCanto(0,'Cante a mesma nota.')},
+  {id:'canto-meio-tom-acima',nome:'Cantar meio tom acima',descricao:'Intervalo com o microfone.',abrir:exercicioDeCanto(1,'Cante meio tom acima.')}
+];
 
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 const $=document.getElementById('tela');
@@ -192,7 +196,14 @@ async function comecar(){
           await lote.commit();ficha({id:ref.id,nome:n,codigo,atribuidos:[],treinos:[]});
         }catch(e){falhou(e,painel)}
       }},nome,ok),
+      h('h2',{},'Experimentar exercícios'),aviso('Aqui o resultado não entra no histórico de ninguém.'),
+      EXERCICIOS.map(e=>botao(e.nome,()=>experimentar(e),'cheio')),
       botao('Sair',sair,'link'));
+  }
+  function experimentar(ex){
+    const caixa=h('div');
+    tela(botao('‹ Painel',painel,'link'),h('h2',{},ex.nome),caixa);
+    ex.abrir(caixa,(acertos,total)=>caixa.replaceChildren(h('p',{},`Você acertou ${acertos} de ${total}.`),botao('Concluir',painel)));
   }
   function ficha(c){
     const salvo=aviso('');
