@@ -20,12 +20,24 @@ header{background:var(--faixa);padding:calc(env(safe-area-inset-top) + 18px) 20p
 h1{font:400 26px/1.2 var(--d);margin:0}
 main{padding:24px 20px calc(env(safe-area-inset-bottom) + 24px);color:var(--mute)}
 small{display:block;margin-top:8px;font-size:14px}
+#instala{color:var(--ink);padding-top:calc(env(safe-area-inset-top) + 24px)}#instala img{display:block;width:72px;height:72px;border-radius:16px;margin:56px 0 24px}#instala h1{font-size:28px;margin:0 0 16px}#instala ol{padding-left:24px}#instala li{padding:5px 0}
 </style></head>
 <body>
+<main id="instala" hidden>
+  <img src="icone.png?v=1" alt="">
+  <h1>Percepção</h1>
+  <p>Use o app pelo ícone na Tela de Início. O iPhone guarda os dados do Safari e os do ícone em lugares separados, então aqui o app fica desligado.</p>
+  <ol><li>Toque em Compartilhar, no Safari.</li><li>Escolha “Adicionar à Tela de Início”.</li><li>Abra sempre pelo ícone Percepção.</li></ol>
+</main>
+<div id="app" hidden>
 <header><h1>Percepção</h1></header>
-<main>Ainda sem funcionalidades.<small>Versão 1</small></main>
+<main>Ainda sem funcionalidades.<small>Versão 2</small></main>
+</div>
 <script>
 // Guardar dados sempre com o prefixo "percepcao." (o Escutas divide o mesmo domínio).
+// No iPhone, o app só funciona pelo ícone, como no Escutas.
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+document.getElementById(IOS&&!navigator.standalone?'instala':'app').hidden=false;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body></html>
