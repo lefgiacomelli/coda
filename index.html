@@ -39,7 +39,7 @@ label{display:flex;gap:10px;align-items:center;padding:8px 0}label input{width:2
 <div id="app" hidden>
 <header><h1>Percepção</h1></header>
 <main id="tela"><p class="mute">Abrindo…</p></main>
-<main style="padding-top:0"><small>Versão 3</small></main>
+<main style="padding-top:0"><small>Versão 4</small></main>
 </div>
 <script>
 // Guardar dados sempre com o prefixo "percepcao." (o Escutas divide o mesmo domínio).
@@ -152,14 +152,14 @@ async function comecar(){
 
   // ---------- Regente ----------
   function loginRegente(){
-    const email=h('input',{type:'email',placeholder:'E-mail',autocomplete:'username',required:true});
+    const usuario=h('input',{placeholder:'Usuário',autocomplete:'username',autocapitalize:'none',spellcheck:false,required:true});
     const senha=h('input',{type:'password',placeholder:'Senha',autocomplete:'current-password',required:true});
     const erro=h('p',{className:'erro'});
     tela(h('form',{onsubmit:async ev=>{
       ev.preventDefault();erro.textContent='';
-      try{await U.signInWithEmailAndPassword(auth,email.value.trim(),senha.value);await painel()}
-      catch(e){console.error(e);erro.textContent='E-mail ou senha não conferem.'}
-    }},email,senha,erro,h('button',{type:'submit'},'Entrar')),botao('Voltar',()=>entrar(),'link'));
+      try{const u=usuario.value.trim().toLowerCase();await U.signInWithEmailAndPassword(auth,u.includes('@')?u:u+'@'+FIREBASE.authDomain,senha.value);await painel()}
+      catch(e){console.error(e);erro.textContent='Usuário ou senha não conferem.'}
+    }},usuario,senha,erro,h('button',{type:'submit'},'Entrar')),botao('Voltar',()=>entrar(),'link'));
   }
   async function painel(){
     tela(aviso('Carregando…'));
