@@ -36,13 +36,18 @@ service cloud.firestore {
       match /treinos/{treino} {
         allow read: if regente() || meu(id);
         allow create: if meu(id)
-          && request.resource.data.keys().hasOnly(['ex', 'dia', 'acertos', 'total', 'quando'])
+          && request.resource.data.keys().hasOnly(['ex', 'nivel', 'dia', 'acertos', 'total', 'seg', 'det', 'extra', 'quando'])
           && request.resource.data.ex is string && request.resource.data.ex.size() <= 40
           && request.resource.data.dia is string && request.resource.data.dia.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
           && request.resource.data.total is int && request.resource.data.total > 0 && request.resource.data.total <= 1000
           && request.resource.data.acertos is int && request.resource.data.acertos >= 0
           && request.resource.data.acertos <= request.resource.data.total
-          && request.resource.data.quando == request.time;
+          && request.resource.data.quando == request.time
+          // Nível, tempo em segundos e detalhe dos erros. "extra" fica reservado para o futuro.
+          && request.resource.data.get('nivel', 1) is int
+          && request.resource.data.get('seg', 0) is int && request.resource.data.get('seg', 0) >= 0 && request.resource.data.get('seg', 0) <= 14400
+          && request.resource.data.get('det', '') is string && request.resource.data.get('det', '').size() <= 800
+          && request.resource.data.get('extra', {}) is map;
         allow delete: if regente();
       }
     }
