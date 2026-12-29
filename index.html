@@ -20,6 +20,13 @@ header{background:var(--faixa);padding:calc(env(safe-area-inset-top) + 18px) 20p
 h1{font:400 26px/1.2 var(--d);margin:0}
 main{padding:24px 20px calc(env(safe-area-inset-bottom) + 24px);color:var(--mute)}
 small{display:block;margin-top:8px;font-size:14px}
+#tela{color:var(--ink)}h2{font:400 20px/1.3 var(--d);margin:28px 0 12px}h2:first-child{margin-top:0}p{margin:0 0 12px}.mute{color:var(--mute);font-size:15px}
+input{display:block;box-sizing:border-box;width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--mute);border-radius:10px;padding:12px;margin:0 0 12px}
+button{font:inherit;color:inherit;background:var(--faixa);border:0;border-radius:10px;padding:12px 16px;margin:0 8px 8px 0;cursor:pointer}button:disabled{opacity:.5}
+button.cheio{display:block;width:100%;margin:0 0 8px;text-align:left}button.link{background:none;padding:8px 0;color:var(--mute);text-decoration:underline}
+label{display:flex;gap:10px;align-items:center;padding:8px 0}label input{width:22px;height:22px;margin:0;flex:none}
+.erro{color:#c0262d}@media (prefers-color-scheme:dark){.erro{color:#ff8a8f}}
+.codigo{font:700 24px/1.2 ui-monospace,monospace;letter-spacing:.12em;user-select:all;-webkit-user-select:all}
 #instala{color:var(--ink);padding-top:calc(env(safe-area-inset-top) + 24px)}#instala img{display:block;width:72px;height:72px;border-radius:16px;margin:56px 0 24px}#instala h1{font-size:28px;margin:0 0 16px}#instala ol{padding-left:24px}#instala li{padding:5px 0}
 </style></head>
 <body>
@@ -31,13 +38,188 @@ small{display:block;margin-top:8px;font-size:14px}
 </main>
 <div id="app" hidden>
 <header><h1>Percepção</h1></header>
-<main>Ainda sem funcionalidades.<small>Versão 2</small></main>
+<main id="tela"><p class="mute">Abrindo…</p></main>
+<main style="padding-top:0"><small>Versão 3</small></main>
 </div>
 <script>
 // Guardar dados sempre com o prefixo "percepcao." (o Escutas divide o mesmo domínio).
 // No iPhone, o app só funciona pelo ícone, como no Escutas.
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
-document.getElementById(IOS&&!navigator.standalone?'instala':'app').hidden=false;
+const DESLIGADO=IOS&&!navigator.standalone;
+document.getElementById(DESLIGADO?'instala':'app').hidden=false;
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+<script type="module">
+// Configuração do app da Web no Firebase. É pública; quem protege os dados são as regras (firestore.rules).
+const FIREBASE={
+  apiKey:'AIzaSyBgL4ob3ALE-YYuVTFfGRwmju5COvcIwZI',
+  authDomain:'percepcao-sacrum-cor.firebaseapp.com',
+  projectId:'percepcao-sacrum-cor',
+  appId:'1:1071148534710:web:c3dd34477a156f5bbccf17'
+};
+
+// Catálogo: {id, nome, descricao, abrir(caixa, terminar(acertos, total))}. O id nunca muda depois de publicado.
+const EXERCICIOS=[];
+
+const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+const $=document.getElementById('tela');
+// Cria elementos; textos entram sempre como texto, nunca como HTML.
+function h(tag,props,...filhos){const e=Object.assign(document.createElement(tag),props);e.append(...filhos.flat().filter(f=>f!=null&&f!==false));return e}
+const tela=(...f)=>{$.replaceChildren(...f.flat().filter(f=>f!=null&&f!==false));scrollTo(0,0)};
+const aviso=t=>h('p',{className:'mute'},t);
+const botao=(t,onclick,className='')=>h('button',{type:'button',onclick,className},t);
+
+const diaDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const diaAntes=n=>{const d=new Date();d.setDate(d.getDate()-n);return diaDe(d)};
+const brasileiro=dia=>dia.split('-').reverse().join('/');
+// Dias seguidos com treino, contando até hoje (ou até ontem, se hoje ainda não treinou).
+function sequencia(treinos){const dias=new Set(treinos.map(t=>t.dia));let n=dias.has(diaAntes(0))?0:1,s=0;while(dias.has(diaAntes(n))){s++;n++}return s}
+function resumo(treinos){
+  const semana=new Set(treinos.filter(t=>t.dia>=diaAntes(6)).map(t=>t.dia)).size;
+  const total=treinos.reduce((s,t)=>s+t.total,0),certos=treinos.reduce((s,t)=>s+t.acertos,0);
+  const s=sequencia(treinos);
+  return `${s} ${s===1?'dia seguido':'dias seguidos'} · ${semana} de 7 na semana`+(total?` · ${Math.round(100*certos/total)}% de acertos`:'');
+}
+const nomeEx=id=>EXERCICIOS.find(e=>e.id===id)?.nome||id;
+// Sem 0/O, 1/I/L, para não confundir ao digitar.
+const LETRAS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const novoCodigo=()=>Array.from(crypto.getRandomValues(new Uint32Array(8)),n=>LETRAS[n%LETRAS.length]).join('');
+const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+async function comecar(){
+  if(DESLIGADO)return;
+  if(!FIREBASE)return tela(aviso('O app ainda está em preparação.'));
+  const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
+  const app=A.initializeApp(FIREBASE,'percepcao');
+  const auth=U.getAuth(app);
+  const db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()});
+  if(FIREBASE.emulador){U.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
+  const doc=(...c)=>F.doc(db,...c),col=(...c)=>F.collection(db,...c);
+  const lerTreinos=async id=>(await F.getDocs(F.query(col('cantores',id,'treinos'),F.orderBy('quando','desc'),F.limit(400)))).docs.map(d=>d.data());
+  const falhou=(e,voltar)=>{console.error(e);tela(h('p',{className:'erro'},'Não deu certo. Confira a internet e tente de novo.'),botao('Tentar de novo',voltar||(()=>location.reload())))};
+  const sair=()=>U.signOut(auth).then(()=>location.reload());
+
+  // ---------- Entrada ----------
+  function entrar(mensagem){
+    const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
+    const erro=h('p',{className:'erro'},mensagem||'');
+    const ok=h('button',{type:'submit'},'Entrar');
+    tela(h('form',{onsubmit:async ev=>{
+      ev.preventDefault();const codigo=limpar(campo.value);if(!codigo)return;
+      ok.disabled=true;erro.textContent='';
+      try{
+        const {user}=auth.currentUser?{user:auth.currentUser}:await U.signInAnonymously(auth);
+        const c=await F.getDoc(doc('codigos',codigo));
+        if(!c.exists()){erro.textContent='Código não encontrado.';return}
+        await F.setDoc(doc('sessoes',user.uid),{codigo,cantorId:c.data().cantorId});
+        await inicio();
+      }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
+      finally{ok.disabled=false}
+    }},h('p',{},'Digite o código que o regente te passou.'),campo,erro,ok),
+    botao('Sou o regente',loginRegente,'link'));
+  }
+
+  // ---------- Cantor ----------
+  async function inicio(){
+    let id,cantor,treinos;
+    try{
+      const s=await F.getDoc(doc('sessoes',auth.currentUser.uid));
+      if(!s.exists())return entrar();
+      id=s.data().cantorId;
+      cantor=(await F.getDoc(doc('cantores',id))).data();
+      if(!cantor)return entrar('Esse código não vale mais. Peça um novo ao regente.');
+      treinos=await lerTreinos(id);
+    }catch(e){
+      if(e.code==='permission-denied')return entrar('Esse código não vale mais. Peça um novo ao regente.');
+      return falhou(e,inicio);
+    }
+    const item=e=>botao(e.nome,()=>exercitar(id,e),'cheio');
+    const meus=EXERCICIOS.filter(e=>cantor.atribuidos.includes(e.id));
+    tela(h('p',{},'Olá, '+cantor.nome+'.'),aviso(resumo(treinos)),
+      h('h2',{},'Meus exercícios'),meus.length?meus.map(item):aviso('Nenhum exercício passado para você ainda.'),
+      h('h2',{},'Biblioteca'),EXERCICIOS.length?EXERCICIOS.map(item):aviso('Os exercícios chegam em breve.'),
+      botao('Sair',sair,'link'));
+  }
+  function exercitar(id,ex){
+    const caixa=h('div');
+    tela(h('h2',{},ex.nome),ex.descricao&&aviso(ex.descricao),caixa,botao('Voltar',inicio,'link'));
+    ex.abrir(caixa,(acertos,total)=>{
+      // Sem esperar: sem internet, o Firestore guarda no aparelho e envia depois.
+      F.addDoc(col('cantores',id,'treinos'),{ex:ex.id,dia:diaDe(new Date()),acertos,total,quando:F.serverTimestamp()}).catch(e=>console.error(e));
+      caixa.replaceChildren(h('p',{},`Você acertou ${acertos} de ${total}.`),botao('Concluir',inicio));
+    });
+  }
+
+  // ---------- Regente ----------
+  function loginRegente(){
+    const email=h('input',{type:'email',placeholder:'E-mail',autocomplete:'username',required:true});
+    const senha=h('input',{type:'password',placeholder:'Senha',autocomplete:'current-password',required:true});
+    const erro=h('p',{className:'erro'});
+    tela(h('form',{onsubmit:async ev=>{
+      ev.preventDefault();erro.textContent='';
+      try{await U.signInWithEmailAndPassword(auth,email.value.trim(),senha.value);await painel()}
+      catch(e){console.error(e);erro.textContent='E-mail ou senha não conferem.'}
+    }},email,senha,erro,h('button',{type:'submit'},'Entrar')),botao('Voltar',()=>entrar(),'link'));
+  }
+  async function painel(){
+    tela(aviso('Carregando…'));
+    let cantores;
+    try{
+      if(!(await F.getDoc(doc('admins',auth.currentUser.uid))).exists())
+        return tela(h('p',{},'Esta conta não é de regente.'),botao('Sair',sair));
+      cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({id:d.id,...d.data()}));
+      await Promise.all(cantores.map(async c=>c.treinos=await lerTreinos(c.id)));
+    }catch(e){return falhou(e,painel)}
+    cantores.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+    const nome=h('input',{placeholder:'Nome do cantor',maxLength:60,required:true});
+    const ok=h('button',{type:'submit'},'Criar código');
+    tela(h('h2',{},'Cantores'),
+      cantores.length?cantores.map(c=>h('button',{type:'button',className:'cheio',onclick:()=>ficha(c)},
+        h('strong',{},c.nome),h('br'),h('span',{className:'mute'},resumo(c.treinos)))):aviso('Nenhum cantor ainda.'),
+      h('h2',{},'Novo cantor'),
+      h('form',{onsubmit:async ev=>{
+        ev.preventDefault();const n=nome.value.trim();if(!n)return;ok.disabled=true;
+        try{
+          const ref=F.doc(col('cantores')),codigo=novoCodigo(),lote=F.writeBatch(db);
+          lote.set(ref,{nome:n,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
+          await lote.commit();ficha({id:ref.id,nome:n,codigo,atribuidos:[],treinos:[]});
+        }catch(e){falhou(e,painel)}
+      }},nome,ok),
+      botao('Sair',sair,'link'));
+  }
+  function ficha(c){
+    const salvo=aviso('');
+    const marcar=(e,ligado)=>F.updateDoc(doc('cantores',c.id),{atribuidos:ligado?F.arrayUnion(e.id):F.arrayRemove(e.id)})
+      .then(()=>{c.atribuidos=ligado?[...c.atribuidos,e.id]:c.atribuidos.filter(i=>i!==e.id);salvo.textContent='Salvo.'})
+      .catch(err=>{console.error(err);salvo.textContent='Não salvou. Tente de novo.'});
+    const trocar=async()=>{
+      if(!confirm('Gerar outro código? O atual deixa de funcionar.'))return;
+      try{const codigo=novoCodigo(),lote=F.writeBatch(db);
+        lote.delete(doc('codigos',c.codigo));lote.set(doc('codigos',codigo),{cantorId:c.id});lote.update(doc('cantores',c.id),{codigo});
+        await lote.commit();c.codigo=codigo;ficha(c)}catch(e){falhou(e,painel)}
+    };
+    const remover=async()=>{
+      if(!confirm(`Remover ${c.nome} e todo o histórico? Não dá para desfazer.`))return;
+      try{
+        const ts=(await F.getDocs(col('cantores',c.id,'treinos'))).docs;
+        for(let i=0;i<ts.length;i+=400){const l=F.writeBatch(db);ts.slice(i,i+400).forEach(t=>l.delete(t.ref));await l.commit()}
+        const l=F.writeBatch(db);l.delete(doc('codigos',c.codigo));l.delete(doc('cantores',c.id));await l.commit();painel();
+      }catch(e){falhou(e,painel)}
+    };
+    tela(botao('‹ Cantores',painel,'link'),h('h2',{},c.nome),aviso(resumo(c.treinos)),
+      h('p',{},'Código:'),h('p',{className:'codigo'},c.codigo),
+      h('h2',{},'Exercícios passados'),
+      EXERCICIOS.length?EXERCICIOS.map(e=>h('label',{},h('input',{type:'checkbox',checked:c.atribuidos.includes(e.id),onchange:ev=>marcar(e,ev.target.checked)}),e.nome)):aviso('Os exercícios chegam em breve.'),salvo,
+      h('h2',{},'Últimos treinos'),
+      c.treinos.length?c.treinos.slice(0,30).map(t=>h('p',{},`${brasileiro(t.dia)} · ${nomeEx(t.ex)} · ${t.acertos}/${t.total}`)):aviso('Nenhum treino ainda.'),
+      botao('Novo código',trocar),botao('Remover cantor',remover));
+  }
+
+  await auth.authStateReady();
+  const u=auth.currentUser;
+  if(!u)return entrar();
+  return u.isAnonymous?inicio():painel();
+}
+comecar().catch(e=>{console.error(e);tela(h('p',{className:'erro'},'Não deu para abrir. Confira a internet.'),botao('Tentar de novo',()=>location.reload()))});
 </script>
 </body></html>
