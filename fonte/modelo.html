@@ -35,7 +35,14 @@
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 const DESLIGADO=IOS&&!navigator.standalone;
 document.getElementById(DESLIGADO?'instala':'app').hidden=false;
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+if('serviceWorker' in navigator){
+  const tinha=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+  // Versão nova recém-baixada: recarrega sozinho, se ainda for o começo e ninguém estiver treinando ou digitando.
+  if(tinha)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(performance.now()<20000&&!document.body.classList.contains('em-exercicio')&&!document.activeElement?.matches('input'))location.reload();
+  },{once:true});
+}
 </script>
 <script type="module">
 {{JS}}</script>

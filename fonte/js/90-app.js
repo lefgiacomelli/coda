@@ -13,8 +13,61 @@ const LETRAS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const novoCodigo=()=>Array.from(crypto.getRandomValues(new Uint32Array(8)),n=>LETRAS[n%LETRAS.length]).join('');
 const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 
+// ---------- Cópia local ----------
+// O que apareceu por último fica no aparelho: a próxima abertura mostra a tela sem esperar a internet.
+const semCarimbo=ts=>ts.map(t=>({...t,quando:instante(t)?.toISOString()||null}));
+function guardarCopia(){
+  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',cantor:app.cantor,treinos:semCarimbo(app.treinos)});
+  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
+}
+const apagarCopia=()=>{guardado.apagar('copia');guardado.apagar('fila')};
+
+// Treinos feitos antes de o banco estar pronto esperam numa fila.
+let enviarFila=null,feitosAgora=0;
+function registrar(reg){
+  feitosAgora++;
+  app.treinos.unshift({...reg,quando:new Date().toISOString()});
+  guardado.gravar('fila',[...guardado.ler('fila',[]),{...reg,cantorId:app.cantor.id}]);
+  guardarCopia();enviarFila?.();
+}
+// Um treino interrompido pelo fechamento do app entra no histórico agora.
+function recuperarRascunho(){
+  const sobra=guardado.ler('rascunho',null);
+  guardado.apagar('rascunho');
+  if(sobra&&sobra.cantorId===app.cantor.id){const{cantorId,...reg}=sobra;registrar(reg)}
+}
+
+// As telas pedem ao banco por aqui; o pedido espera a conexão ficar pronta.
+let ligarSaida,ligarBanco;
+const saidaPronta=new Promise(ok=>ligarSaida=ok),bancoPronto=new Promise(ok=>ligarBanco=ok);
+const sairDaConta=()=>saidaPronta.then(sair=>sair());
+const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','trocarCodigo','remover'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
+
+function abrirDaCopia(c){
+  app.sair=sairDaConta;
+  if(c.modo==='regente'){
+    app.modo='regente';banco=bancoDoRegente;listaDeCantores=c.cantores;
+    abas();telaCantores();
+  }else{
+    app.modo='cantor';app.cantor=c.cantor;app.treinos=c.treinos;app.registrar=registrar;
+    recuperarRascunho();
+    abas();telaHoje();
+  }
+}
+
 async function comecar(){
   if(DESLIGADO)return;
+  const copia=guardado.ler('copia',null);
+  if(copia)abrirDaCopia(copia);
+  try{await conectar()}
+  catch(e){
+    // Sem rede e com a tela já montada: segue com a cópia; a fila é enviada na próxima abertura.
+    if(!copia)throw e;
+    console.error(e);
+  }
+}
+
+async function conectar(){
   const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
   const firebase=A.initializeApp(FIREBASE,'percepcao');
   const auth=U.getAuth(firebase);
@@ -23,7 +76,8 @@ async function comecar(){
   const doc=(...c)=>F.doc(db,...c),col=(...c)=>F.collection(db,...c);
   const lerTreinos=async id=>(await F.getDocs(F.query(col('cantores',id,'treinos'),F.where('dia','>=',diaAntes(DIAS_DE_HISTORICO))))).docs
     .map(d=>lerRegistro(d.data({serverTimestamps:'estimate'}))).sort(porQuando);
-  const sair=()=>U.signOut(auth).then(()=>location.reload());
+  const sair=()=>U.signOut(auth).then(()=>{apagarCopia();location.reload()});
+  ligarSaida(sair);
 
   // Grava um treino. Sem internet, o Firestore guarda no aparelho e envia depois.
   function gravarTreino(cantorId,reg){
@@ -36,6 +90,7 @@ async function comecar(){
   }
 
   function entrar(mensagem){
+    apagarCopia();app.modo=null;listaDeCantores=null;
     $abas.hidden=true;$titulo.textContent='Percepção';
     const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');
@@ -55,29 +110,35 @@ async function comecar(){
     botao('Sou o regente',loginRegente,'link'));
   }
 
+  // Se a tela já veio da cópia, aqui só confere com o banco e redesenha se algo mudou.
   async function inicio(){
     const negado='Esse código não vale mais. Peça um novo ao regente.';
+    const naTela=app.modo==='cantor';
     try{
       const s=await F.getDoc(doc('sessoes',auth.currentUser.uid));
       if(!s.exists())return entrar();
       const id=s.data().cantorId;
-      const dados=(await F.getDoc(doc('cantores',id))).data();
+      enviarFila=()=>{const fila=guardado.ler('fila',[]);guardado.apagar('fila');fila.forEach(({cantorId,...reg})=>gravarTreino(cantorId,reg))};
+      enviarFila();
+      let dados,treinos,antes;
+      do{
+        antes=feitosAgora;
+        const [c,ts]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id)]);
+        dados=c.data();treinos=ts;
+      }while(antes!==feitosAgora);
       if(!dados)return entrar(negado);
-      app.modo='cantor';app.cantor={...dados,id};app.treinos=await lerTreinos(id);
+      const retrato=()=>JSON.stringify([app.cantor,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
+      const antigo=naTela?retrato():null;
+      app.modo='cantor';app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
+      guardarCopia();
+      if(!naTela){recuperarRascunho();abas();return telaHoje()}
+      if(retrato()===antigo||document.body.classList.contains('em-exercicio'))return;
+      if(app.aba==='hoje')telaHoje();else if(app.aba==='progresso')telaProgresso();
     }catch(e){
       if(e.code==='permission-denied')return entrar(negado);
+      if(naTela)return console.error(e);
       return falhouAqui(e,inicio);
     }
-    app.sair=sair;
-    app.registrar=reg=>{
-      app.treinos.unshift({...reg,quando:new Date()});
-      gravarTreino(app.cantor.id,reg);
-    };
-    // Um treino interrompido pelo fechamento do app entra no histórico agora.
-    const sobra=guardado.ler('rascunho',null);
-    if(sobra&&sobra.cantorId===app.cantor.id){app.registrar(sobra)}
-    guardado.apagar('rascunho');
-    abas();telaHoje();
   }
 
   function loginRegente(){
@@ -92,11 +153,12 @@ async function comecar(){
   }
 
   async function inicioRegente(){
-    mostrar(aviso('Carregando…'));
+    const naTela=app.modo==='regente';
+    if(!naTela)mostrar(aviso('Carregando…'));
     try{
       if(!(await F.getDoc(doc('admins',auth.currentUser.uid))).exists())
         return mostrar(h('p',{},'Esta conta não é de regente.'),botao('Sair',sair,'principal'));
-    }catch(e){return falhouAqui(e,inicioRegente)}
+    }catch(e){if(naTela)return console.error(e);return falhouAqui(e,inicioRegente)}
     app.modo='regente';app.sair=sair;
     banco={
       async listar(){
@@ -121,12 +183,24 @@ async function comecar(){
         const l=F.writeBatch(db);l.delete(doc('codigos',c.codigo));l.delete(doc('cantores',c.id));await l.commit();
       }
     };
-    abas();telaCantores();
+    ligarBanco(banco);
+    if(!naTela){abas();return telaCantores()}
+    // Atualiza a lista por trás, sem perder o que está sendo editado.
+    try{
+      const novos=await banco.listar();
+      if(!listaDeCantores)return;
+      listaDeCantores=novos.map(n=>Object.assign(listaDeCantores.find(c=>c.id===n.id)||{},n));
+      guardarCopia();
+      const naLista=app.aba==='cantores'&&!document.body.classList.contains('sub')&&!document.body.classList.contains('em-exercicio');
+      if(naLista&&!document.activeElement?.matches('input'))telaCantores();
+    }catch(e){console.error(e)}
   }
 
   await auth.authStateReady();
   const u=auth.currentUser;
   if(!u)return entrar();
+  // A cópia é de outro tipo de conta: não serve.
+  if(app.modo&&(app.modo==='cantor')!==u.isAnonymous){apagarCopia();location.reload();return}
   return u.isAnonymous?inicio():inicioRegente();
 }
 comecar().catch(e=>{console.error(e);mostrar(h('p',{className:'erro'},'Não deu para abrir. Confira a internet.'),botao('Tentar de novo',()=>location.reload(),'principal'))});

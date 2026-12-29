@@ -11,6 +11,7 @@ async function telaCantores(){
     if(app.aba!=='cantores')return;
   }
   const cantores=listaDeCantores;
+  guardarCopia();
   cantores.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const nome=h('input',{placeholder:'Nome do cantor',maxLength:60,required:true});
   const ok=h('button',{type:'submit',className:'principal'},'Criar código');
@@ -67,7 +68,7 @@ function editorDeTrilha(c){
   const salvar=botao('Salvar trilha',async()=>{
     salvar.disabled=true;salvo.className='mute';salvo.textContent='Salvando…';
     const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta,voz:rascunho.voz};
-    try{await banco.salvar(c.id,dados);Object.assign(c,dados);delete c.rascunho;salvo.textContent='Salvo. O cantor vê ao abrir o app.'}
+    try{await banco.salvar(c.id,dados);Object.assign(c,dados);delete c.rascunho;guardarCopia();salvo.textContent='Salvo. O cantor vê ao abrir o app.'}
     catch(e){console.error(e);salvo.className='erro';salvo.textContent='Não salvou. Confira a internet e tente de novo.'}
     salvar.disabled=false;
   },'principal');
