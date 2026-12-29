@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Percepção</title>
+<link rel="apple-touch-icon" href="icone.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Percepção">
+<meta name="theme-color" content="#f1e9ee" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#24141f" media="(prefers-color-scheme:dark)">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"Libre Baskerville";font-style:normal;font-weight:400 700;font-display:swap;src:url(letras/baskerville-normal-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Libre Baskerville";font-style:normal;font-weight:400 700;font-display:swap;src:url(letras/baskerville-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(letras/source-sans-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(letras/source-sans.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;--bg:#fff;--ink:#1c1c1e;--mute:#65656b;--faixa:#f1e9ee;--f:"Source Sans",system-ui,sans-serif;--d:"Libre Baskerville",Baskerville,Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d0f;--ink:#fafafa;--mute:#a3a3aa;--faixa:#24141f}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--f);-webkit-text-size-adjust:100%}
+header{background:var(--faixa);padding:calc(env(safe-area-inset-top) + 18px) 20px 16px}
+h1{font:400 26px/1.2 var(--d);margin:0}
+main{padding:24px 20px calc(env(safe-area-inset-bottom) + 24px);color:var(--mute)}
+small{display:block;margin-top:8px;font-size:14px}
+</style></head>
+<body>
+<header><h1>Percepção</h1></header>
+<main>Ainda sem funcionalidades.<small>Versão 1</small></main>
+<script>
+// Guardar dados sempre com o prefixo "percepcao." (o Escutas divide o mesmo domínio).
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body></html>

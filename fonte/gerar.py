@@ -1,0 +1,4 @@
+"""Gera index.html a partir de modelo.html. Uso: python3 fonte/gerar.py"""
+import pathlib
+raiz = pathlib.Path(__file__).parent
+(raiz.parent / 'index.html').write_text((raiz / 'modelo.html').read_text(encoding='utf-8'), encoding='utf-8')
