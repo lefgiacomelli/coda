@@ -72,7 +72,7 @@ async function abrirMic(){
       fechar(){
         fonte.disconnect();an.disconnect();mudo.disconnect();fluxo.getTracks().forEach(t=>t.stop());
         if(c!==principal)c.close().catch(()=>{});
-        mic=null;gravando=false;acordar();
+        mic=null;gravando=false;micUsado=true;acordar();
       }};
     return mic;
   }catch(e){fluxo?.getTracks().forEach(t=>t.stop());gravando=false;acordar();throw e}

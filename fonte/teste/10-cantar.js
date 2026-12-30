@@ -1,4 +1,9 @@
 // ---------- Cantar ----------
+// Outra oitava: a afinação é medida sem ela, e o resultado avisa à parte.
+const oitavaLivre=()=>guardado.ler('oitavaLivre',true);
+const oitavasDe=(midis,hz,cents)=>Math.round((mediana(midis)-midiDeHz(hz)-cents/100)/12);
+const quantas=o=>`${Math.abs(o)===1?'8ª':Math.abs(o)+' oitavas'} ${o>0?'acima':'abaixo'}`;
+const selo8=texto=>h('span',{className:'oitava'+(oitavaLivre()?'':' fora')},texto);
 // Uma nota a cantar: uníssono, intervalo ou a terça de um acorde.
 function tarefaDeCanto(){
   const v=vozAtual();
@@ -44,10 +49,11 @@ function cantarUma(c,tarefa,visual,fim){
       const trecho=voz.filter(p=>p.t>cantado*.4).map(p=>p.m),r=avaliarTrecho(trecho,tarefa.alvo);
       if(r.firmeza<.5){voz=[];cantado=0;dica.textContent='Segure uma nota só';return}
       clearInterval(relogio);fecharMic();microfone.hidden=true;dica.textContent='';
-      const cents=Math.round(r.cents),certo=Math.abs(cents)<=tarefa.tolerancia;
+      const cents=Math.round(r.cents),oit=oitavasDe(trecho,tarefa.alvo,r.cents);
+      const afinado=Math.abs(cents)<=tarefa.tolerancia,certo=afinado&&(!oit||oitavaLivre());
       fim(certo,cents);
-      const frase=certo?(Math.abs(cents)<8?'No centro.':`Afinado, ${Math.abs(cents)} cents ${cents>0?'acima':'abaixo'}.`):`${Math.abs(cents)} cents ${cents>0?'alto':'baixo'}.`;
-      c.fim(certo,frase,regua(cents,tarefa.tolerancia),botaoTocar(tarefa.gabarito,'Ouvir a resposta'));
+      const frase=afinado&&!certo?'Nota certa, oitava errada.':certo?(Math.abs(cents)<8?'No centro.':`Afinado, ${Math.abs(cents)} cents ${cents>0?'acima':'abaixo'}.`):`${Math.abs(cents)} cents ${cents>0?'alto':'baixo'}.`;
+      c.fim(certo,frase,!!oit&&selo8(quantas(oit)),regua(cents,tarefa.tolerancia),botaoTocar(tarefa.gabarito,'Ouvir a resposta'));
     });
   }
   return[microfone,dica,erro];
@@ -107,14 +113,19 @@ function melodiaDeSolfejo(){
     referencia:()=>depoisDaCadencia(t,'M',d=>{nota(midiDe(mel[0]),d,1,.36);return 1}),
     gabarito:()=>tocarNotas(mel)};
 }
-const veredito=certas=>{const n=certas.filter(Boolean).length;return[n===certas.length,`${n} de ${certas.length} notas afinadas.`]};
+// notas: [{afinada, oit}]
+const notaVale=x=>x.afinada&&(!x.oit||oitavaLivre());
+function veredito(notas){
+  const n=notas.filter(notaVale).length,fora=notas.filter(x=>x.oit),igual=fora.length===notas.length&&fora.every(x=>x.oit===fora[0].oit);
+  return[n===notas.length,`${n} de ${notas.length} notas certas.`,!!fora.length&&selo8(igual?'Tudo '+quantas(fora[0].oit):`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`)];
+}
 
 BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'cantar lendo a partitura',variantes:[
   {nome:'Nota a nota',dica:'Sem pressa: cada nota espera você.',montar(c){
     const s=melodiaDeSolfejo(),certas=[],lugar=h('div'),cheio=h('i'),dica=h('p',{className:'dica'}),erro=h('p',{className:'erro'});
     let i=0;
     const desenhar=()=>lugar.replaceChildren(pauta({notas:s.mel.map(n=>({n})),clave:s.v.clave,tom:s.tonal,
-      cores:Object.fromEntries(s.mel.map((_,k)=>[k,k<i?(certas[k]?'var(--certo)':'var(--errado)'):k===i?'var(--destaque)':null]))}));
+      cores:Object.fromEntries(s.mel.map((_,k)=>[k,k<i?(notaVale(certas[k])?'var(--certo)':'var(--errado)'):k===i?'var(--destaque)':null]))}));
     desenhar();
     const b=h('button',{type:'button',className:'bola-mic'},iconeMic(),h('span',{},'Ouvir e cantar'));
     b.onclick=async()=>{
@@ -138,10 +149,10 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
         const feito=voz.at(-1).t/1.1;cheio.style.width=Math.min(1,feito)*100+'%';
         if(feito<1)return;
         const trecho=voz.filter(p=>p.t>.45).map(p=>p.m),r=avaliarTrecho(trecho,frequencia(s.midis[i]));
-        certas.push(Math.abs(r.cents)<=40);anterior=mediaAparada(trecho);voz=[];cheio.style.width='0';i++;desde=t+.25;antes=0;desenhar();
+        certas.push({afinada:Math.abs(r.cents)<=40,oit:oitavasDe(trecho,frequencia(s.midis[i]),r.cents)});anterior=mediaAparada(trecho);voz=[];cheio.style.width='0';i++;desde=t+.25;antes=0;desenhar();
         if(i<s.mel.length)return;
         clearInterval(relogio);fecharMic();dica.textContent='';
-        const[ok,texto]=veredito(certas);c.fim(ok,texto,botaoTocar(s.gabarito,'Ouvir a melodia'));
+        const[ok,texto,selo]=veredito(certas);c.fim(ok,texto,selo,botaoTocar(s.gabarito,'Ouvir a melodia'));
       });
     };
     c.por(lugar,h('div',{className:'sustento'},cheio),dica,b,erro);
@@ -157,7 +168,7 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
       const x=t=>12+(L-24)*t/total,y=m=>A-14-(A-28)*(m-lo)/(hi-lo);
       g.font='bold 15px system-ui';g.textBaseline='bottom';
       s.midis.forEach((m,i)=>{
-        g.fillStyle=cor(certas?(certas[i]?'--certo':'--errado'):'--destaque');g.globalAlpha=certas?.55:.35;
+        g.fillStyle=cor(certas?(notaVale(certas[i])?'--certo':'--errado'):'--destaque');g.globalAlpha=certas?.55:.35;
         g.beginPath();g.roundRect(x(i*dur)+2,y(m)-9,x(dur)-x(0)-4,18,9);g.fill();
         g.globalAlpha=1;g.fillStyle=cor('--ink');g.fillText(nomeDe(s.mel[i]),x(i*dur)+6,y(m)-11);
       });
@@ -189,9 +200,9 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
         certas=s.midis.map((m,i)=>{
           // Meio de cada nota, contando um pequeno atraso da voz.
           const v=pontos.filter(p=>p.t>i*dur+.4&&p.t<(i+1)*dur+.1).map(p=>p.m);
-          if(v.length<5)return false;const a=avaliarTrecho(v,frequencia(m));return Math.abs(a.cents)<=40&&a.firmeza>=.5;
+          if(v.length<5)return{afinada:false,oit:0};const a=avaliarTrecho(v,frequencia(m));return{afinada:Math.abs(a.cents)<=40&&a.firmeza>=.5,oit:oitavasDe(v,frequencia(m),a.cents)};
         });
-        desenhar();const[ok,texto]=veredito(certas);c.fim(ok,texto,botaoTocar(s.gabarito,'Ouvir a melodia'));
+        desenhar();const[ok,texto,selo]=veredito(certas);c.fim(ok,texto,selo,botaoTocar(s.gabarito,'Ouvir a melodia'));
       });
     };
     c.por(tela,dica,b,erro);c.depois(.05,()=>desenhar());

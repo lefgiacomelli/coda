@@ -18,6 +18,7 @@ button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!import
 .fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
 .fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
 .fim .selo{display:block;font-size:34px;font-weight:700;line-height:1;margin-bottom:8px}.fim.bom .selo{color:var(--certo)}.fim.ruim .selo{color:var(--errado)}
+.oitava{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:99px;font-weight:700;border:2px solid var(--ritmo);color:var(--ritmo)}.oitava.fora{border-color:var(--errado);color:var(--errado)}
 .fim button.principal{margin-bottom:0}.fim button.ouvir{background:var(--bg)}
 @keyframes sobe{from{transform:translateY(14px);opacity:0}}
 .titulao{text-align:center;margin:6px 0 14px}.titulao b{font:400 26px/1.25 var(--d)}

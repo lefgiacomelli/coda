@@ -44,7 +44,7 @@ function somarBranca(m,dir){let x=m+dir;while([1,3,6,8,10].includes(mod(x,12)))x
 
 // ---------- Acordes ----------
 function perguntaAcorde(){
-  const q=sortearNovo(['M','m','d','a'],'acb'),raiz=55+rnd(9),midis=ACORDES[q].s.map(s=>raiz+s);
+  const q=sortearNovo(['M','m','d','a'],'acb'),raiz=60+rnd(8),midis=ACORDES[q].s.map(s=>raiz+s);
   return{q,raiz,midis,soar:()=>{acorde(midis,0,1.8,.34)},
     arpejo:()=>{melodia(midis,.45);acorde(midis,1.45,1.5,.34)}};
 }
@@ -93,7 +93,7 @@ BANCADA.push({id:'acorde',cat:'harmonia',icone:'acorde',nome:'Que acorde?',junta
 
 // ---------- Cadência ----------
 function perguntaCadencia(){
-  const tipos=['aut','pla','meia','int'],k=sortearNovo(tipos,'cadb'),cad=CADENCIAS.M[k],t=57+rnd(5);
+  const tipos=['aut','pla','meia','int'],k=sortearNovo(tipos,'cadb'),cad=CADENCIAS.M[k],t=60+rnd(4);
   const soar=graus=>()=>graus.forEach((g,i)=>acorde(CAD_ACORDES.M[g].map(s=>t+s),i*.85,i===3?1.5:.82,.34));
   return{tipos,k,cad,soar,tocarTudo:soar(cad.p),texto:`${cad.nome}: ${cad.p.join(' – ')}.`};
 }
@@ -109,7 +109,7 @@ BANCADA.push({id:'cadencia',cat:'harmonia',icone:'cadencia',nome:'Cadência',jun
     const casas=meu.map((_,i)=>botao('',()=>{if(i&&!c.feito){casa=i;desenhar()}},'acorde-casa'));
     const desenhar=()=>{casas.forEach((b,i)=>{b.textContent=meu[i]||'?';b.classList.toggle('marcado',i===casa&&!c.feito)});conferir.disabled=meu.includes(null)};
     const fichas=['I','IV','V','vi'].map(g=>botao(g,()=>{
-      if(c.feito)return;meu[casa]=g;tocar(()=>acorde(CAD_ACORDES.M[g].map(s=>60+s),0,.8,.34));casa=Math.min(3,casa+1);desenhar();
+      if(c.feito)return;meu[casa]=g;tocar(()=>acorde(CAD_ACORDES.M[g].map(s=>62+s),0,.8,.34));casa=Math.min(3,casa+1);desenhar();
     }));
     const conferir=botao('Conferir',()=>{
       conferir.hidden=true;c.feito=false;

@@ -143,6 +143,7 @@ button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!import
 .fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
 .fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
 .fim .selo{display:block;font-size:34px;font-weight:700;line-height:1;margin-bottom:8px}.fim.bom .selo{color:var(--certo)}.fim.ruim .selo{color:var(--errado)}
+.oitava{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:99px;font-weight:700;border:2px solid var(--ritmo);color:var(--ritmo)}.oitava.fora{border-color:var(--errado);color:var(--errado)}
 .fim button.principal{margin-bottom:0}.fim button.ouvir{background:var(--bg)}
 @keyframes sobe{from{transform:translateY(14px);opacity:0}}
 .titulao{text-align:center;margin:6px 0 14px}.titulao b{font:400 26px/1.25 var(--d)}
@@ -326,7 +327,12 @@ const TIMBRES={
   voz:{nome:'Voz',tocar:cantarVogal},
   piano:{nome:'Piano',tocar:sintetizar([1,.55,.32,.18,.12,.07,.04],{ataque:.006,solta:.18,corte:5200,ganho:.8,decai:true})}
 };
-let audio=null,saida=null,soando=new Set(),gravando=false;
+let audio=null,saida=null,soando=new Set(),gravando=false,micUsado=false;
+// No iPhone o som pode sair sujo depois que o microfone foi usado: dentro de um toque, começa um contexto novo.
+function renovarSom(){
+  if(!micUsado||gravando||!audio||navigator.userActivation?.isActive===false)return;
+  audio.close().catch(()=>{});audio=null;soando.clear();micUsado=false;
+}
 const ondas=new WeakMap();
 
 function contexto(){
@@ -401,7 +407,9 @@ function tom(f,quando=0,dur=1,vol=.3,timbre=timbreAtual()){
   const c=contexto();timbre.tocar(c,saida,f,c.currentTime+.06+quando,dur,vol);
 }
 const nota=(midi,quando,dur,vol,timbre)=>tom(frequencia(midi),quando,dur,vol,timbre);
-const acorde=(midis,quando=0,dur=1.4,vol=.3)=>midis.forEach(m=>nota(m,quando,dur,vol*1.6/(midis.length+1)));
+// Acordes usam um timbre quase puro e mais baixo: com muitos harmônicos, as notas juntas soam embaralhadas.
+const LIMPO={tocar:sintetizar([1,.16,.05],{ataque:.03,solta:.14,corte:3000,ganho:.62})};
+const acorde=(midis,quando=0,dur=1.4,vol=.3)=>midis.forEach(m=>nota(m,quando,dur,vol*1.3/(midis.length+1),LIMPO));
 // Melodia: lista de MIDI, uma nota por "passo" segundos. Devolve a duração total.
 function melodia(midis,passo=.7,quando=0,vol=.3){midis.forEach((m,i)=>nota(m,quando+i*passo,passo*.96,vol));return midis.length*passo}
 // Acordes da cadência I–IV–V–I em torno da tônica (MIDI), maior ou menor.
@@ -493,7 +501,7 @@ async function abrirMic(){
       fechar(){
         fonte.disconnect();an.disconnect();mudo.disconnect();fluxo.getTracks().forEach(t=>t.stop());
         if(c!==principal)c.close().catch(()=>{});
-        mic=null;gravando=false;acordar();
+        mic=null;gravando=false;micUsado=true;acordar();
       }};
     return mic;
   }catch(e){fluxo?.getTracks().forEach(t=>t.stop());gravando=false;acordar();throw e}
@@ -1476,7 +1484,7 @@ function novaVida(el,outro){
   };
   return c;
 }
-const tocar=f=>{acordar();parar();return f()};
+const tocar=f=>{renovarSom();acordar();parar();return f()};
 const botaoTocar=(f,rotulo='Ouvir',classe='ouvir')=>botao('▶  '+rotulo,()=>tocar(f),classe);
 
 // Lista de escolhas; devolve o contêiner. aoEscolher(i, certo) uma vez.
@@ -1512,13 +1520,14 @@ function telaInicial(){
   },'largo centro');
   const area=h('textarea',{hidden:true,rows:8,readOnly:true});
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),vozes,
+    h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar canto em outra oitava'),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),
       ...BANCADA.filter(e=>e.cat===cat).map(e=>{
         const selos=e.variantes.map((_,i)=>{const v=m[e.id+'.'+i];return h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
         return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
           h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
       })]),
-    copiar,area,h('p',{className:'mute'},'Versão 9 · nada aqui fica registrado. O app anterior está guardado.'));
+    copiar,area,h('p',{className:'mute'},'Versão 10 · nada aqui fica registrado. O app anterior está guardado.'));
   scrollTo(0,0);
 }
 function resumo(){
@@ -1563,6 +1572,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 // ---------- Cantar ----------
+// Outra oitava: a afinação é medida sem ela, e o resultado avisa à parte.
+const oitavaLivre=()=>guardado.ler('oitavaLivre',true);
+const oitavasDe=(midis,hz,cents)=>Math.round((mediana(midis)-midiDeHz(hz)-cents/100)/12);
+const quantas=o=>`${Math.abs(o)===1?'8ª':Math.abs(o)+' oitavas'} ${o>0?'acima':'abaixo'}`;
+const selo8=texto=>h('span',{className:'oitava'+(oitavaLivre()?'':' fora')},texto);
 // Uma nota a cantar: uníssono, intervalo ou a terça de um acorde.
 function tarefaDeCanto(){
   const v=vozAtual();
@@ -1608,10 +1622,11 @@ function cantarUma(c,tarefa,visual,fim){
       const trecho=voz.filter(p=>p.t>cantado*.4).map(p=>p.m),r=avaliarTrecho(trecho,tarefa.alvo);
       if(r.firmeza<.5){voz=[];cantado=0;dica.textContent='Segure uma nota só';return}
       clearInterval(relogio);fecharMic();microfone.hidden=true;dica.textContent='';
-      const cents=Math.round(r.cents),certo=Math.abs(cents)<=tarefa.tolerancia;
+      const cents=Math.round(r.cents),oit=oitavasDe(trecho,tarefa.alvo,r.cents);
+      const afinado=Math.abs(cents)<=tarefa.tolerancia,certo=afinado&&(!oit||oitavaLivre());
       fim(certo,cents);
-      const frase=certo?(Math.abs(cents)<8?'No centro.':`Afinado, ${Math.abs(cents)} cents ${cents>0?'acima':'abaixo'}.`):`${Math.abs(cents)} cents ${cents>0?'alto':'baixo'}.`;
-      c.fim(certo,frase,regua(cents,tarefa.tolerancia),botaoTocar(tarefa.gabarito,'Ouvir a resposta'));
+      const frase=afinado&&!certo?'Nota certa, oitava errada.':certo?(Math.abs(cents)<8?'No centro.':`Afinado, ${Math.abs(cents)} cents ${cents>0?'acima':'abaixo'}.`):`${Math.abs(cents)} cents ${cents>0?'alto':'baixo'}.`;
+      c.fim(certo,frase,!!oit&&selo8(quantas(oit)),regua(cents,tarefa.tolerancia),botaoTocar(tarefa.gabarito,'Ouvir a resposta'));
     });
   }
   return[microfone,dica,erro];
@@ -1671,14 +1686,19 @@ function melodiaDeSolfejo(){
     referencia:()=>depoisDaCadencia(t,'M',d=>{nota(midiDe(mel[0]),d,1,.36);return 1}),
     gabarito:()=>tocarNotas(mel)};
 }
-const veredito=certas=>{const n=certas.filter(Boolean).length;return[n===certas.length,`${n} de ${certas.length} notas afinadas.`]};
+// notas: [{afinada, oit}]
+const notaVale=x=>x.afinada&&(!x.oit||oitavaLivre());
+function veredito(notas){
+  const n=notas.filter(notaVale).length,fora=notas.filter(x=>x.oit),igual=fora.length===notas.length&&fora.every(x=>x.oit===fora[0].oit);
+  return[n===notas.length,`${n} de ${notas.length} notas certas.`,!!fora.length&&selo8(igual?'Tudo '+quantas(fora[0].oit):`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`)];
+}
 
 BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'cantar lendo a partitura',variantes:[
   {nome:'Nota a nota',dica:'Sem pressa: cada nota espera você.',montar(c){
     const s=melodiaDeSolfejo(),certas=[],lugar=h('div'),cheio=h('i'),dica=h('p',{className:'dica'}),erro=h('p',{className:'erro'});
     let i=0;
     const desenhar=()=>lugar.replaceChildren(pauta({notas:s.mel.map(n=>({n})),clave:s.v.clave,tom:s.tonal,
-      cores:Object.fromEntries(s.mel.map((_,k)=>[k,k<i?(certas[k]?'var(--certo)':'var(--errado)'):k===i?'var(--destaque)':null]))}));
+      cores:Object.fromEntries(s.mel.map((_,k)=>[k,k<i?(notaVale(certas[k])?'var(--certo)':'var(--errado)'):k===i?'var(--destaque)':null]))}));
     desenhar();
     const b=h('button',{type:'button',className:'bola-mic'},iconeMic(),h('span',{},'Ouvir e cantar'));
     b.onclick=async()=>{
@@ -1702,10 +1722,10 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
         const feito=voz.at(-1).t/1.1;cheio.style.width=Math.min(1,feito)*100+'%';
         if(feito<1)return;
         const trecho=voz.filter(p=>p.t>.45).map(p=>p.m),r=avaliarTrecho(trecho,frequencia(s.midis[i]));
-        certas.push(Math.abs(r.cents)<=40);anterior=mediaAparada(trecho);voz=[];cheio.style.width='0';i++;desde=t+.25;antes=0;desenhar();
+        certas.push({afinada:Math.abs(r.cents)<=40,oit:oitavasDe(trecho,frequencia(s.midis[i]),r.cents)});anterior=mediaAparada(trecho);voz=[];cheio.style.width='0';i++;desde=t+.25;antes=0;desenhar();
         if(i<s.mel.length)return;
         clearInterval(relogio);fecharMic();dica.textContent='';
-        const[ok,texto]=veredito(certas);c.fim(ok,texto,botaoTocar(s.gabarito,'Ouvir a melodia'));
+        const[ok,texto,selo]=veredito(certas);c.fim(ok,texto,selo,botaoTocar(s.gabarito,'Ouvir a melodia'));
       });
     };
     c.por(lugar,h('div',{className:'sustento'},cheio),dica,b,erro);
@@ -1721,7 +1741,7 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
       const x=t=>12+(L-24)*t/total,y=m=>A-14-(A-28)*(m-lo)/(hi-lo);
       g.font='bold 15px system-ui';g.textBaseline='bottom';
       s.midis.forEach((m,i)=>{
-        g.fillStyle=cor(certas?(certas[i]?'--certo':'--errado'):'--destaque');g.globalAlpha=certas?.55:.35;
+        g.fillStyle=cor(certas?(notaVale(certas[i])?'--certo':'--errado'):'--destaque');g.globalAlpha=certas?.55:.35;
         g.beginPath();g.roundRect(x(i*dur)+2,y(m)-9,x(dur)-x(0)-4,18,9);g.fill();
         g.globalAlpha=1;g.fillStyle=cor('--ink');g.fillText(nomeDe(s.mel[i]),x(i*dur)+6,y(m)-11);
       });
@@ -1753,9 +1773,9 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
         certas=s.midis.map((m,i)=>{
           // Meio de cada nota, contando um pequeno atraso da voz.
           const v=pontos.filter(p=>p.t>i*dur+.4&&p.t<(i+1)*dur+.1).map(p=>p.m);
-          if(v.length<5)return false;const a=avaliarTrecho(v,frequencia(m));return Math.abs(a.cents)<=40&&a.firmeza>=.5;
+          if(v.length<5)return{afinada:false,oit:0};const a=avaliarTrecho(v,frequencia(m));return{afinada:Math.abs(a.cents)<=40&&a.firmeza>=.5,oit:oitavasDe(v,frequencia(m),a.cents)};
         });
-        desenhar();const[ok,texto]=veredito(certas);c.fim(ok,texto,botaoTocar(s.gabarito,'Ouvir a melodia'));
+        desenhar();const[ok,texto,selo]=veredito(certas);c.fim(ok,texto,selo,botaoTocar(s.gabarito,'Ouvir a melodia'));
       });
     };
     c.por(tela,dica,b,erro);c.depois(.05,()=>desenhar());
@@ -1808,7 +1828,7 @@ function somarBranca(m,dir){let x=m+dir;while([1,3,6,8,10].includes(mod(x,12)))x
 
 // ---------- Acordes ----------
 function perguntaAcorde(){
-  const q=sortearNovo(['M','m','d','a'],'acb'),raiz=55+rnd(9),midis=ACORDES[q].s.map(s=>raiz+s);
+  const q=sortearNovo(['M','m','d','a'],'acb'),raiz=60+rnd(8),midis=ACORDES[q].s.map(s=>raiz+s);
   return{q,raiz,midis,soar:()=>{acorde(midis,0,1.8,.34)},
     arpejo:()=>{melodia(midis,.45);acorde(midis,1.45,1.5,.34)}};
 }
@@ -1857,7 +1877,7 @@ BANCADA.push({id:'acorde',cat:'harmonia',icone:'acorde',nome:'Que acorde?',junta
 
 // ---------- Cadência ----------
 function perguntaCadencia(){
-  const tipos=['aut','pla','meia','int'],k=sortearNovo(tipos,'cadb'),cad=CADENCIAS.M[k],t=57+rnd(5);
+  const tipos=['aut','pla','meia','int'],k=sortearNovo(tipos,'cadb'),cad=CADENCIAS.M[k],t=60+rnd(4);
   const soar=graus=>()=>graus.forEach((g,i)=>acorde(CAD_ACORDES.M[g].map(s=>t+s),i*.85,i===3?1.5:.82,.34));
   return{tipos,k,cad,soar,tocarTudo:soar(cad.p),texto:`${cad.nome}: ${cad.p.join(' – ')}.`};
 }
@@ -1873,7 +1893,7 @@ BANCADA.push({id:'cadencia',cat:'harmonia',icone:'cadencia',nome:'Cadência',jun
     const casas=meu.map((_,i)=>botao('',()=>{if(i&&!c.feito){casa=i;desenhar()}},'acorde-casa'));
     const desenhar=()=>{casas.forEach((b,i)=>{b.textContent=meu[i]||'?';b.classList.toggle('marcado',i===casa&&!c.feito)});conferir.disabled=meu.includes(null)};
     const fichas=['I','IV','V','vi'].map(g=>botao(g,()=>{
-      if(c.feito)return;meu[casa]=g;tocar(()=>acorde(CAD_ACORDES.M[g].map(s=>60+s),0,.8,.34));casa=Math.min(3,casa+1);desenhar();
+      if(c.feito)return;meu[casa]=g;tocar(()=>acorde(CAD_ACORDES.M[g].map(s=>62+s),0,.8,.34));casa=Math.min(3,casa+1);desenhar();
     }));
     const conferir=botao('Conferir',()=>{
       conferir.hidden=true;c.feito=false;

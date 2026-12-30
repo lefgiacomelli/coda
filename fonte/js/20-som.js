@@ -6,7 +6,12 @@ const TIMBRES={
   voz:{nome:'Voz',tocar:cantarVogal},
   piano:{nome:'Piano',tocar:sintetizar([1,.55,.32,.18,.12,.07,.04],{ataque:.006,solta:.18,corte:5200,ganho:.8,decai:true})}
 };
-let audio=null,saida=null,soando=new Set(),gravando=false;
+let audio=null,saida=null,soando=new Set(),gravando=false,micUsado=false;
+// No iPhone o som pode sair sujo depois que o microfone foi usado: dentro de um toque, começa um contexto novo.
+function renovarSom(){
+  if(!micUsado||gravando||!audio||navigator.userActivation?.isActive===false)return;
+  audio.close().catch(()=>{});audio=null;soando.clear();micUsado=false;
+}
 const ondas=new WeakMap();
 
 function contexto(){
@@ -81,7 +86,9 @@ function tom(f,quando=0,dur=1,vol=.3,timbre=timbreAtual()){
   const c=contexto();timbre.tocar(c,saida,f,c.currentTime+.06+quando,dur,vol);
 }
 const nota=(midi,quando,dur,vol,timbre)=>tom(frequencia(midi),quando,dur,vol,timbre);
-const acorde=(midis,quando=0,dur=1.4,vol=.3)=>midis.forEach(m=>nota(m,quando,dur,vol*1.6/(midis.length+1)));
+// Acordes usam um timbre quase puro e mais baixo: com muitos harmônicos, as notas juntas soam embaralhadas.
+const LIMPO={tocar:sintetizar([1,.16,.05],{ataque:.03,solta:.14,corte:3000,ganho:.62})};
+const acorde=(midis,quando=0,dur=1.4,vol=.3)=>midis.forEach(m=>nota(m,quando,dur,vol*1.3/(midis.length+1),LIMPO));
 // Melodia: lista de MIDI, uma nota por "passo" segundos. Devolve a duração total.
 function melodia(midis,passo=.7,quando=0,vol=.3){midis.forEach((m,i)=>nota(m,quando+i*passo,passo*.96,vol));return midis.length*passo}
 // Acordes da cadência I–IV–V–I em torno da tônica (MIDI), maior ou menor.

@@ -46,7 +46,7 @@ function novaVida(el,outro){
   };
   return c;
 }
-const tocar=f=>{acordar();parar();return f()};
+const tocar=f=>{renovarSom();acordar();parar();return f()};
 const botaoTocar=(f,rotulo='Ouvir',classe='ouvir')=>botao('▶  '+rotulo,()=>tocar(f),classe);
 
 // Lista de escolhas; devolve o contêiner. aoEscolher(i, certo) uma vez.
@@ -82,6 +82,7 @@ function telaInicial(){
   },'largo centro');
   const area=h('textarea',{hidden:true,rows:8,readOnly:true});
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),vozes,
+    h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar canto em outra oitava'),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),
       ...BANCADA.filter(e=>e.cat===cat).map(e=>{
         const selos=e.variantes.map((_,i)=>{const v=m[e.id+'.'+i];return h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
