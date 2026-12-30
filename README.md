@@ -2,6 +2,7 @@
 
 App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar.py`, que gera `index.html` e `sw.js`. A cada publicação, suba `VERSAO` em `fonte/gerar.py`.
 
+- **Bancada de teste (versão 9):** com `BANCADA = True` em `fonte/gerar.py`, a página mostra os exercícios agrupados, cada um com 2 ou 3 interfaces (`fonte/teste/`, `fonte/teste.css`), sem login e sem registrar nada. `BANCADA = False` volta o app completo, que continua inteiro em `fonte/js/`. A versão 8 publicada é o commit `8f055a2`.
 - `fonte/js/`: os arquivos entram na página em ordem de nome.
   - `10-musica`, `20-som`, `30-microfone`, `40-pauta`, `50-teclado`: elementos fixos.
   - `60-respostas`: formas de responder (escolha, teclado, nota errada, canto, ritmo, pulso).

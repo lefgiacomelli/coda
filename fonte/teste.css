@@ -1,0 +1,74 @@
+
+/* ---------- bancada de teste ---------- */
+.centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
+textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:var(--faixa);border:0;border-radius:12px;padding:10px}
+button.linha-ex{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:16px}
+.linha-ex .meio{flex:1;min-width:0}.linha-ex small{font-size:13px}
+.selos{display:flex;gap:3px}.selos i{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--bg);color:var(--mute);font-style:normal;font-size:11px;font-weight:700}
+.selos i.sim{background:var(--certo);color:var(--bg)}.selos i.nao{background:var(--errado);color:var(--bg)}
+.segmentos{display:flex;gap:6px;margin:12px 0 10px}.segmentos button{flex:1;min-width:0;padding:7px 4px;font-weight:700;line-height:1.2}.segmentos small{font-size:12px;font-weight:400}
+.segmentos button.ativo{background:var(--destaque);color:var(--sobre)}.segmentos button.ativo small{color:var(--sobre)}
+.palco{min-height:300px;padding:4px 0}
+.avaliar{margin-top:36px;border-top:1px solid var(--linha);padding-top:4px}.opiniao{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+button.ouvir.grande{min-height:64px;font-size:19px;font-weight:700}
+.dupla{margin-bottom:12px}.dupla button.ouvir{margin:0}
+.opcao .cartaz{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.pilha{position:relative;display:block;width:26px;height:48px}.pilha i{position:absolute;left:4px;width:18px;height:10px;border-radius:50%;background:var(--cor,var(--destaque))}
+button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!important}button.errada{border-color:var(--errado)!important;background:var(--ruim-bg)!important}
+.fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
+.fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
+.fim .selo{display:block;font-size:34px;font-weight:700;line-height:1;margin-bottom:8px}.fim.bom .selo{color:var(--certo)}.fim.ruim .selo{color:var(--errado)}
+.fim button.principal{margin-bottom:0}.fim button.ouvir{background:var(--bg)}
+@keyframes sobe{from{transform:translateY(14px);opacity:0}}
+.titulao{text-align:center;margin:6px 0 14px}.titulao b{font:400 26px/1.25 var(--d)}
+.bola-mic{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;width:148px;height:148px;margin:14px auto;border-radius:50%;background:var(--destaque);color:var(--sobre);font-weight:700;font-size:15px}
+.bola-mic svg.mic{width:44px;height:44px;margin:0}.bola-mic:disabled{opacity:.7}.bola-mic.ouvindo{animation:pulsa 1.2s infinite}.bola-mic.ouvindo span{display:none}
+@keyframes pulsa{50%{transform:scale(1.07)}}
+.anel{position:relative;width:240px;height:240px;margin:0 auto}.anel svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.anel circle{fill:none;stroke-width:14}.anel .trilho-a{stroke:var(--faixa)}.anel .arco{stroke:var(--certo);stroke-linecap:round;transition:stroke-dashoffset .1s}
+.anel .bola-mic{position:absolute;left:46px;top:46px;margin:0}
+.regua{position:relative;height:44px;margin:4px 6px 14px;border-bottom:2px solid var(--mute)}
+.regua i{position:absolute;bottom:0}.regua .faixa{height:28px;background:var(--certo);opacity:.25}.regua .meio-r{left:50%;width:2px;height:28px;background:var(--certo)}
+.regua .ponto{width:18px;height:18px;margin:0 0 5px -9px;border-radius:50%;background:var(--ink)}
+.regua span{position:absolute;bottom:-22px;left:0;font-size:12px;color:var(--mute)}.regua span+span{left:auto;right:0}
+.dois{display:flex;gap:12px;justify-content:center}
+.poco{position:relative;width:170px;height:260px;border-radius:85px;background:var(--faixa);overflow:hidden}
+.poco .faixa{position:absolute;left:0;right:0;background:var(--certo);opacity:.3}
+.poco .bolinha{position:absolute;left:61px;width:48px;height:48px;margin-top:-24px;border-radius:50%;background:var(--destaque);color:var(--sobre);display:grid;place-items:center;font:700 24px/1 var(--f);transition:top .12s linear}
+.poco .bolinha.dentro{background:var(--certo)}.poco .bolinha.apagada{opacity:.35}
+.poco span{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:12px;color:var(--mute)}.poco span:last-child{top:auto;bottom:8px}
+.coluna{display:flex;align-items:flex-end;width:14px;height:260px;border-radius:7px;background:var(--faixa);overflow:hidden}.coluna i{display:block;width:100%;height:0;background:var(--certo)}
+.grafico-altura.alto{height:270px}
+.escada{display:grid;gap:5px}.degrau{width:51%;min-height:40px;padding:6px;font-weight:700}.degrau.base{background:var(--destaque);color:var(--sobre)}
+.teclado.grande{height:200px}
+.monte{display:flex;gap:8px;align-items:center;margin:0 0 8px}.monte span{width:88px;flex:none;font-weight:700}.monte button{flex:1;min-width:0;padding:8px 2px}
+button.seta{font-size:26px;line-height:1}
+button.amostra{min-height:92px;font-size:24px}button.amostra.marcado{font-size:24px}
+.quatro-c{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.acorde-casa{min-height:74px;font:700 22px var(--d);border:2px dashed var(--linha);background:none}.acorde-casa.marcado{border-style:solid}
+.faixas{display:grid;gap:8px}.faixa-voz{display:flex;align-items:center;gap:12px;width:100%;min-height:62px}.faixa-voz b{width:92px;text-align:left}
+.faixa-voz i{flex:1;height:8px;border-radius:4px;background:var(--cor,var(--destaque));transition:transform .4s}
+.faixa-voz.sobe i{transform:translateY(-12px) rotate(-4deg)}.faixa-voz.desce i{transform:translateY(12px) rotate(4deg)}
+input[type=range].grosso{height:56px}.pontas{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.grade-ditado{display:grid;grid-template-columns:34px repeat(4,1fr);gap:4px;align-items:center;margin:0 0 6px}.grade-ditado span{font-size:14px;color:var(--mute)}
+.grade-ditado button{min-height:34px;padding:0;border-radius:8px}.grade-ditado button.cheia{background:var(--destaque)}
+.pad.redondo{width:190px;height:190px;margin:18px auto;border-radius:50%;font-weight:700}
+.pad:disabled{opacity:.35}
+.luzes{display:flex;justify-content:center;gap:14px;margin:10px 0}.luzes i{width:18px;height:18px;border-radius:50%;background:var(--faixa)}
+.luzes i.conta{background:var(--mute)}.luzes i.vale{background:var(--certo)}.luzes i.falhou{background:var(--errado)}
+.pista{position:relative;height:110px;border-radius:14px;background:var(--faixa);overflow:hidden}
+.correndo{position:absolute;left:70px;top:0;bottom:0;will-change:transform}
+.bloco-r{position:absolute;top:35px;height:40px;border-radius:12px;background:var(--cor,var(--destaque))}.bloco-r.bom{background:var(--certo)}.bloco-r.ruim{background:var(--errado)}
+.linha-agora{position:absolute;left:68px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--ink)}
+.tempo-l{margin:0 0 10px}.tempo-l>div{position:relative;height:30px;margin:0 8px 0 46px;border-bottom:1px solid var(--linha)}
+.tempo-l span{position:absolute;left:-46px;bottom:3px;font-size:12px;color:var(--mute)}
+.tempo-l i{position:absolute;bottom:7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}.tempo-l i.bom{background:var(--certo)}.tempo-l i.ruim{background:var(--errado)}
+.caixinhas{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 10px}.caixinhas button{min-width:0;min-height:58px;padding:0;color:var(--mute);font-size:13px}
+.caixinhas button.forte{font-weight:700;color:var(--ink)}.caixinhas button.cheia{background:var(--destaque);color:var(--sobre)}
+.montado{display:flex;gap:4px;min-height:84px;margin:0 0 12px}.montado .vago{border:2px dashed var(--linha);border-radius:12px}
+button.peca{min-width:0;padding:2px;display:grid;place-items:center}.peca .partitura{pointer-events:none;width:90px;max-width:100%;margin:0;min-height:60px}
+.farol{width:90px;height:90px;margin:10px auto;border-radius:50%;background:var(--cor,var(--destaque));opacity:0}
+.sete{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sete button{min-height:64px;font-weight:700}
+.partitura svg.arrastavel{touch-action:none;cursor:pointer}
+.roda{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto}
+.roda button{position:absolute;width:58px;height:58px;min-height:0;margin:-29px 0 0 -29px;padding:0;border-radius:50%;font-weight:700;font-size:15px}
+.roda span{position:absolute;left:0;right:0;top:46%;text-align:center;color:var(--mute)}
