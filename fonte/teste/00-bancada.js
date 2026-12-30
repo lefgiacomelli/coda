@@ -104,7 +104,7 @@ function resumo(){
 
 function telaExercicio(e,i){
   desmontar();document.body.classList.add('sub');
-  const v=e.variantes[i],area=h('div',{className:'palco '+e.cat});
+  const v=e.variantes[i],area=h('div',{className:'palco '+e.cat+(e.id==='acorde'||e.id==='cadencia'?' limpa':'')});
   const seg=h('div',{className:'segmentos'},e.variantes.map((x,k)=>{
     const b=botao(LETRA[k],()=>telaExercicio(e,k),k===i?'ativo':'');b.append(h('small',{},x.nome));return b;
   }));

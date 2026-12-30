@@ -12,8 +12,6 @@ button.linha-ex{display:flex;gap:12px;align-items:center;width:100%;text-align:l
 .avaliar{margin-top:36px;border-top:1px solid var(--linha);padding-top:4px}.opiniao{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
 button.ouvir.grande{min-height:64px;font-size:19px;font-weight:700}
 .dupla{margin-bottom:12px}.dupla button.ouvir{margin:0}
-.opcao .cartaz{display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
-.pilha{position:relative;display:block;width:26px;height:48px}.pilha i{position:absolute;left:4px;width:18px;height:10px;border-radius:50%;background:var(--cor,var(--destaque))}
 button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!important}button.errada{border-color:var(--errado)!important;background:var(--ruim-bg)!important}
 .fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
 .fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
@@ -73,3 +71,5 @@ button.peca{min-width:0;padding:2px;display:grid;place-items:center}.peca .parti
 .roda{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto}
 .roda button{position:absolute;width:58px;height:58px;min-height:0;margin:-29px 0 0 -29px;padding:0;border-radius:50%;font-weight:700;font-size:15px}
 .roda span{position:absolute;left:0;right:0;top:46%;text-align:center;color:var(--mute)}
+.limpa .opcao{min-height:88px;font-size:19px;font-weight:700}.limpa .dupla{gap:10px;margin-bottom:22px}.limpa .monte{margin-bottom:14px}.limpa .quatro-c{margin-bottom:18px}.limpa>button.ouvir.grande{margin-bottom:22px}
+.limpa .monte span{width:32px}

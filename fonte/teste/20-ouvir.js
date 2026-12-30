@@ -48,15 +48,14 @@ function perguntaAcorde(){
   return{q,raiz,midis,soar:()=>{acorde(midis,0,1.8,.34)},
     arpejo:()=>{melodia(midis,.45);acorde(midis,1.45,1.5,.34)}};
 }
-const pilha=s=>{const el=h('span',{className:'pilha'});for(const x of s){const d=h('i');d.style.bottom=x*5+'px';el.append(d)}return el};
 BANCADA.push({id:'acorde',cat:'harmonia',icone:'acorde',nome:'Que acorde?',junta:'maior · menor · diminuto · aumentado',variantes:[
-  {nome:'Cartões',dica:'O desenho mostra a distância entre as notas.',montar(c){
+  {nome:'Cartões',montar(c){
     const p=perguntaAcorde(),tipos=['M','m','d','a'];
-    c.por(botaoTocar(p.soar,'Ouvir','ouvir grande'),escolhas(c,tipos.map(k=>h('span',{className:'cartaz'},pilha(ACORDES[k].s),h('b',{},ACORDES[k].nome))),tipos.indexOf(p.q),
+    c.por(botaoTocar(p.soar,'Ouvir','ouvir grande'),escolhas(c,tipos.map(k=>ACORDES[k].nome),tipos.indexOf(p.q),
       (i,ok)=>c.fim(ok,ACORDES[p.q].nome+'.',botaoTocar(p.arpejo,'Arpejado')),2));
     tocar(p.soar);
   }},
-  {nome:'Monte',dica:'Escolha a 3ª e a 5ª até soar igual.',montar(c){
+  {nome:'Monte',montar(c){
     const p=perguntaAcorde();let t3=null,t5=null;
     const meu=()=>[p.raiz,p.raiz+t3,p.raiz+t5];
     const linha=(rotulo,ops,por)=>{
@@ -70,10 +69,10 @@ BANCADA.push({id:'acorde',cat:'harmonia',icone:'acorde',nome:'Que acorde?',junta
     const atualizar=()=>conferir.disabled=t3==null||t5==null;atualizar();
     c.por(h('div',{className:'dupla'},botaoTocar(p.soar,'O acorde'),botaoTocar(()=>{if(t3!=null&&t5!=null)acorde(meu(),0,1.6,.34)},'O meu')),
       linha('5ª',[['diminuta',6],['justa',7],['aumentada',8]],v=>t5=v),linha('3ª',[['menor',3],['maior',4]],v=>t3=v),
-      h('p',{className:'mute centro'},'Fundamental: '+nomeMidi(p.raiz)),conferir);
+      conferir);
     tocar(p.soar);
   }},
-  {nome:'Compare',dica:'Ouça os quatro e escolha o igual ao misterioso.',montar(c){
+  {nome:'Compare',montar(c){
     const p=perguntaAcorde(),tipos=['M','m','d','a'];let escolhido=null;
     const bs=tipos.map((k,i)=>botao('▶',()=>{
       if(c.feito)return tocar(()=>acorde(ACORDES[k].s.map(s=>p.raiz+s),0,1.6,.34));
@@ -86,7 +85,7 @@ BANCADA.push({id:'acorde',cat:'harmonia',icone:'acorde',nome:'Que acorde?',junta
       bs.forEach((b,i)=>b.textContent=ACORDES[tipos[i]].nome);
       c.fim(escolhido===certa,ACORDES[p.q].nome+'.');
     },'principal');ok.disabled=true;
-    c.por(botaoTocar(p.soar,'O misterioso','ouvir grande'),h('div',{className:'dupla'},bs),ok);
+    c.por(botaoTocar(p.soar,'Ouvir','ouvir grande'),h('div',{className:'dupla'},bs),ok);
     tocar(p.soar);
   }}
 ]});
@@ -98,13 +97,13 @@ function perguntaCadencia(){
   return{tipos,k,cad,soar,tocarTudo:soar(cad.p),texto:`${cad.nome}: ${cad.p.join(' – ')}.`};
 }
 BANCADA.push({id:'cadencia',cat:'harmonia',icone:'cadencia',nome:'Cadência',junta:'como a frase termina',variantes:[
-  {nome:'Nomes',dica:'Cada cartão mostra o final da frase.',montar(c){
+  {nome:'Nomes',montar(c){
     const q=perguntaCadencia();
-    c.por(botaoTocar(q.tocarTudo,'Ouvir','ouvir grande'),escolhas(c,q.tipos.map(k=>{const x=CADENCIAS.M[k];return h('span',{className:'cartaz'},h('b',{},x.nome),h('small',{},x.p.slice(2).join(' → ')))}),
+    c.por(botaoTocar(q.tocarTudo,'Ouvir','ouvir grande'),escolhas(c,q.tipos.map(k=>CADENCIAS.M[k].nome),
       q.tipos.indexOf(q.k),(i,ok)=>c.fim(ok,q.texto),2));
     tocar(q.tocarTudo);
   }},
-  {nome:'Complete',dica:'São quatro acordes. O primeiro é o I.',montar(c){
+  {nome:'Complete',montar(c){
     const q=perguntaCadencia(),meu=['I',null,null,null];let casa=1;
     const casas=meu.map((_,i)=>botao('',()=>{if(i&&!c.feito){casa=i;desenhar()}},'acorde-casa'));
     const desenhar=()=>{casas.forEach((b,i)=>{b.textContent=meu[i]||'?';b.classList.toggle('marcado',i===casa&&!c.feito)});conferir.disabled=meu.includes(null)};
