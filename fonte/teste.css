@@ -1,7 +1,6 @@
 
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
-textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:var(--faixa);border:0;border-radius:12px;padding:10px}
 button.linha-ex{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:16px}
 .linha-ex .meio{flex:1;min-width:0}.linha-ex small{font-size:13px}
 .selos{display:flex;gap:3px}.selos i{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--bg);color:var(--mute);font-style:normal;font-size:11px;font-weight:700}
@@ -16,20 +15,9 @@ button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!import
 .fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
 .fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
 .fim .selo{display:block;font-size:34px;font-weight:700;line-height:1;margin-bottom:8px}.fim.bom .selo{color:var(--certo)}.fim.ruim .selo{color:var(--errado)}
-.oitava{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:99px;font-weight:700;border:2px solid var(--ritmo);color:var(--ritmo)}.oitava.fora{border-color:var(--errado);color:var(--errado)}
 .fim button.principal{margin-bottom:0}.fim button.ouvir{background:var(--bg)}
 @keyframes sobe{from{transform:translateY(14px);opacity:0}}
 .titulao{text-align:center;margin:6px 0 14px}.titulao b{font:400 26px/1.25 var(--d)}
-.bola-mic{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;width:148px;height:148px;margin:14px auto;border-radius:50%;background:var(--destaque);color:var(--sobre);font-weight:700;font-size:15px}
-.bola-mic svg.mic{width:44px;height:44px;margin:0}.bola-mic:disabled{opacity:.7}.bola-mic.ouvindo{animation:pulsa 1.2s infinite}.bola-mic.ouvindo span{display:none}
-@keyframes pulsa{50%{transform:scale(1.07)}}
-.anel{position:relative;width:240px;height:240px;margin:0 auto}.anel svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.anel circle{fill:none;stroke-width:14}.anel .trilho-a{stroke:var(--faixa)}.anel .arco{stroke:var(--certo);stroke-linecap:round;transition:stroke-dashoffset .1s}
-.anel .bola-mic{position:absolute;left:46px;top:46px;margin:0}
-.regua{position:relative;height:44px;margin:4px 6px 14px;border-bottom:2px solid var(--mute)}
-.regua i{position:absolute;bottom:0}.regua .faixa{height:28px;background:var(--certo);opacity:.25}.regua .meio-r{left:50%;width:2px;height:28px;background:var(--certo)}
-.regua .ponto{width:18px;height:18px;margin:0 0 5px -9px;border-radius:50%;background:var(--ink)}
-.regua span{position:absolute;bottom:-22px;left:0;font-size:12px;color:var(--mute)}.regua span+span{left:auto;right:0}
 .dois{display:flex;gap:12px;justify-content:center}
 .poco{position:relative;width:170px;height:260px;border-radius:85px;background:var(--faixa);overflow:hidden}
 .poco .faixa{position:absolute;left:0;right:0;background:var(--certo);opacity:.3}
@@ -38,7 +26,6 @@ button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!import
 .poco span{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:12px;color:var(--mute)}.poco span:last-child{top:auto;bottom:8px}
 .coluna{display:flex;align-items:flex-end;width:14px;height:260px;border-radius:7px;background:var(--faixa);overflow:hidden}.coluna i{display:block;width:100%;height:0;background:var(--certo)}
 .grafico-altura.alto{height:270px}
-.escada{display:grid;gap:5px}.degrau{width:51%;min-height:40px;padding:6px;font-weight:700}.degrau.base{background:var(--destaque);color:var(--sobre)}
 .teclado.grande{height:200px}
 .monte{display:flex;gap:8px;align-items:center;margin:0 0 8px}.monte span{width:88px;flex:none;font-weight:700}.monte button{flex:1;min-width:0;padding:8px 2px}
 button.seta{font-size:26px;line-height:1}
@@ -77,12 +64,6 @@ button.centro-t{text-align:center!important}
 
 /* botão de sugestão, caixa e tela deitada */
 .canto-fb{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:15;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:20px}
-.folha-fundo{position:fixed;inset:0;z-index:40;background:#0009;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 16px}
-.folha{width:100%;max-width:480px;background:var(--bg);border:1px solid var(--linha);border-radius:18px;padding:4px 16px 12px}
-.regua{margin-bottom:34px}
-.no-anel{position:absolute;inset:0;display:grid;place-items:center;font-size:72px}.no-anel.bom{color:var(--certo)}.no-anel.ruim{color:var(--errado)}
-.anel .arco{transition:none}.poco .bolinha{transition:none}
-button.repetir{margin:4px 0 10px}
 .palco>.sair-deitado,.palco:not(.deitado)>.canto-fb{display:none}
 .palco.deitado{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:56px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
 .palco.deitado>.sair-deitado{display:block;position:absolute;top:6px;left:max(10px,env(safe-area-inset-left));width:44px;min-height:44px;padding:0}

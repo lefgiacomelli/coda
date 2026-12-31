@@ -66,10 +66,11 @@ EXERCICIOS.push(
   {id:'mel-grau',cat:'melodia',nome:'Grau',rodadas:10,niveis:NIVEIS_GRAU,
    gerar(n){
      const tom=tomParaGrau(n),t=tonicaNaFaixa(tom,55,72),alvo=alvoDeGrau(n,tom,t),escr=alvo.nota;
-     return{tipo:'escolha',enunciado:'Que grau é a nota?',
+     return{tipo:'escolha',layout:'escada',enunciado:'Que grau é a nota?',
        colunas:GRAUS[n].cromatico?4:alvo.rotulos.length>4?4:3,opcoes:alvo.rotulos,certa:alvo.indice,item:alvo.nome,
        explicacao:`Era ${alvo.nome.replace(' · ',', ')}: em ${tom.nome}, a nota ${nomeDe(escr)}.`,
-       tocar:()=>depoisDaCadencia(t,tom.modo,d=>{nota(alvo.midi,d,1.6,.36);return 1.6}),
+       // Depois da cadência soa a tônica e então a nota.
+       tocar:()=>depoisDaCadencia(t,tom.modo,d=>{nota(t,d,.9,.34);nota(alvo.midi,d+1,1.5,.36);return 2.5}),
        aoErrar:()=>depoisDaCadencia(t,tom.modo,d=>{nota(alvo.midi,d,1,.36);nota(t,d+1.1,1.2,.3);return 2.3})};
    }},
   {id:'mel-intervalo',cat:'melodia',nome:'Intervalo',rodadas:10,

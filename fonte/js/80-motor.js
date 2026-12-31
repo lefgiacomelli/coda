@@ -29,11 +29,13 @@ function rodar(tela,opcoes){
   const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div'),retorno=h('div',{className:'retorno',hidden:true});
   const sairB=botao('✕',()=>sair(),'fechar');sairB.ariaLabel='Sair do exercício';
   const raiz=h('div',{className:'exercicio'},
-    h('div',{className:'topo'},sairB,h('div',{className:'progresso'},barra),contador),
+    h('div',{className:'topo'},sairB,h('div',{className:'progresso'},barra),contador,
+      // Sugestões: por enquanto, só o maestro (inclusive na visão de cantor).
+      (app.modo==='regente'||app.simulando)&&botao('💬',()=>sugerir(ex.id,ex.nome),'sugerir')),
     enunciado,corpo,retorno);
   tela.replaceChildren(raiz);document.body.classList.add('em-exercicio');scrollTo(0,0);
 
-  function limpar(){atual?.parar?.();parar()}
+  function limpar(){atual?.parar?.();parar();document.querySelector('.folha-fundo')?.remove()}
   function encerrar(){
     if(encerrado)return null;encerrado=true;
     limpar();fecharMic();

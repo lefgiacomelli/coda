@@ -6,6 +6,7 @@ function tocarLogo(tocar){acordar();parar();tocar()}
 
 const RESPOSTAS={
   escolha(q,api){
+    if(q.layout==='escada')return RESPOSTAS.escada(q,api);
     let feito=false;
     const botoes=q.opcoes.map((o,i)=>{
       const conteudo=o instanceof Node?o:typeof o==='object'?[h('b',{},o.rotulo),o.sub&&h('small',{},o.sub)]:o;
@@ -20,8 +21,27 @@ const RESPOSTAS={
       };
       return b;
     });
-    const el=h('div',{},q.visual,q.tocar&&botaoOuvir(q.tocar),h('div',{className:'opcoes'+(q.colunas===1?' uma':q.colunas===3?' tres':q.colunas===4?' quatro':'')},botoes));
+    const el=h('div',{},q.visual,q.tocar&&botaoOuvir(q.tocar),h('div',{className:'opcoes'+(q.layout==='cartoes'?' cartoes':'')+(q.colunas===1?' uma':q.colunas===3?' tres':q.colunas===4?' quatro':'')},botoes));
     if(q.tocar)tocarLogo(q.tocar);
+    return{el};
+  },
+
+  // Os graus como degraus: o primeiro rótulo fica embaixo.
+  escada(q,api){
+    let feito=false;
+    const degraus=q.opcoes.map((o,i)=>{
+      const b=h('button',{type:'button',className:'degrau'},o);
+      b.style.marginLeft=i*49/Math.max(1,q.opcoes.length-1)+'%';
+      b.onclick=()=>{
+        if(feito)return;feito=true;
+        b.classList.add(i===q.certa?'certa':'errada');degraus[q.certa].classList.add('certa');
+        api.responder(i===q.certa,{item:q.item,texto:q.explicacao});
+        if(i!==q.certa&&q.aoErrar){acordar();parar();q.aoErrar()}
+      };
+      return b;
+    });
+    const el=h('div',{},botaoOuvir(q.tocar),h('div',{className:'escada'},[...degraus].reverse()));
+    tocarLogo(q.tocar);
     return{el};
   },
 
@@ -59,101 +79,132 @@ const RESPOSTAS={
     return{el};
   },
 
-  // A barrinha enche enquanto a pessoa canta; vale a afinação média do trecho final.
+  // Uma nota: o anel enche e a altura aparece no fim. Várias (solfejo): uma de cada vez, com a barrinha.
   canto(q,api){
-    const fone=guardado.ler('fone',false),encher=q.encher||2,pontos=[],notas=[];
-    let estado='parado',relogio=null,atual=0,voz=[],cantado=0,antes=0,silencio=0,ouvirDe=0,semVoz=0,anterior=null,feito=false,vez=0;
-    const dica=h('p',{className:'dica'}),lugar=h('div'),graf=graficoDeAltura(),cheio=h('i'),barra=h('div',{className:'sustento'},cheio);
+    const fone=guardado.ler('fone',false),uma=q.alvos.length===1,encher=q.encher||(uma?2:1.1),notas=[];
+    let relogio=null,voz=[],cantado=0,antes=0,silencio=0,espera=0,desde=0,vale=0,anterior=null,filtro=null;
+    let atual=0,feito=false,vez=0,meta=0,cheio=0,animando=false;
+    const dica=h('p',{className:'dica'}),erro=h('p',{className:'erro'}),lugar=h('div'),depois=h('div',{className:'canto-acoes'});
     dica.setAttribute('aria-live','polite');
-    const passos=q.alvos.length>1;
+    const a=uma?anel():null,linha=h('i'),barra=!uma&&h('div',{className:'sustento'},linha);
     const desenharVisual=()=>{if(q.visual)lugar.replaceChildren(q.visual(atual,notas))};
+    const mostrarCheio=v=>{if(uma)a.encher(v);else linha.style.width=v*100+'%'};
+    const encherAte=(v,jaa)=>{meta=v;if(jaa){cheio=v;mostrarCheio(v)}};
+    // A barrinha anima a 60 quadros por segundo; a voz é medida mais devagar.
+    function animar(){
+      if(animando)return;animando=true;let ultimo=performance.now();
+      const passo=t=>{
+        if(!el.isConnected||feito){animando=false;return}
+        cheio+=(meta-cheio)*(1-Math.exp(-Math.max(0,Math.min(50,t-ultimo))/50));ultimo=t;mostrarCheio(cheio);
+        requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    }
     const agora=()=>performance.now()/1000;
-    const zerar=()=>{voz=[];cantado=0;cheio.style.width='0'};
-    const esperar=seg=>new Promise(ok=>setTimeout(ok,seg*1000));
+    const zerar=()=>{voz=[];cantado=0;encherAte(0,true)};
     const vivo=v=>v===vez&&el.isConnected&&!feito;
     // Toca a referência com o microfone desligado (o iPhone abaixa o som enquanto ele está ligado) e depois ouve.
     async function ciclo(){
-      const v=++vez;clearInterval(relogio);estado='tocando';erro.textContent='';
-      comecarB.hidden=true;corpo.hidden=false;zerar();pontos.length=0;graf.desenhar(pontos,agora(),{});
+      const v=++vez;clearInterval(relogio);erro.textContent='';microfone.disabled=true;microfone.classList.remove('ouvindo');repetir.disabled=true;zerar();
       try{
         if(fone){await abrirMic();if(!vivo(v))return fecharMic()}else fecharMic();
-        acordar();parar();
+        renovarSom();acordar();parar();
         dica.textContent='Ouça…';
         const dur=q.referencia(fone);
-        await esperar(dur+.15);if(!vivo(v))return;
+        await new Promise(ok=>setTimeout(ok,(dur+.15)*1000));if(!vivo(v))return;
         await abrirMic();if(!vivo(v))return fecharMic();
-      }catch(e){console.error(e);if(!vivo(v))return;erro.textContent=erroDoMic(e);corpo.hidden=true;comecarB.hidden=false;comecarB.disabled=false;return}
-      estado='cantando';ouvirDe=agora()+.1;antes=0;semVoz=0;silencio=0;
-      dica.textContent='Cante';relogio=setInterval(medir,45);
+      }catch(e){console.error(e);if(!vivo(v))return;desistir(erroDoMic(e));return}
+      ouvir();
+    }
+    function ouvir(){
+      desde=agora()+.1;vale=desde+(filtro?0:CALIBRA);antes=0;silencio=0;espera=0;anterior=null;
+      dica.textContent=filtro?'Cante':'Silêncio…';filtro||=filtroDeVoz();
+      repetir.hidden=false;repetir.disabled=false;animar();relogio=setInterval(medir,45);
+    }
+    // Para sem dar nota: a pessoa pode tentar de novo.
+    function desistir(motivo){
+      clearInterval(relogio);parar();fecharMic();filtro=null;zerar();
+      erro.textContent=motivo;dica.textContent='';microfone.disabled=false;microfone.classList.remove('ouvindo');repetir.hidden=true;
     }
     function medir(){
       if(!el.isConnected){clearInterval(relogio);return}
-      const t=agora();if(!mic||t<ouvirDe)return;
+      const t=agora();if(!mic||t<desde)return;
       const passo=antes?Math.min(t-antes,.15):0;antes=t;
-      const{hz}=mic.ler(),m=hz?midiDeHz(hz):null,alvo=q.alvos[atual];
-      pontos.push({t,m});if(pontos.length>400)pontos.shift();
-      graf.desenhar(pontos,t,{alvo:midiDeHz(alvo.f),tolerancia:q.tolerancia});
+      const leitura=mic.ler();
+      if(t<vale){filtro.calibrar(leitura);return}
+      if(!microfone.classList.contains('ouvindo')){microfone.classList.add('ouvindo');dica.textContent=uma?'Cante e segure':'Cante a nota destacada'}
+      const m=filtro.ouvir(leitura);
+      espera=uma||m==null?espera+passo:0;
+      if(espera>(uma?12:8))return desistir(NAO_OUVI);
       // Na melodia, a nota seguinte só conta depois de a voz mudar ou parar.
       if(anterior!=null){
-        const mudou=m==null||Math.abs(desvioDe(hz,frequencia(anterior)))>80;
-        if(!mudou&&t<ouvirDe+1)return;anterior=null;
+        if(m!=null&&Math.abs(desvioDe(frequencia(m),frequencia(anterior)))<=80&&t<desde+1)return;
+        anterior=null;
       }
       if(m==null){
-        silencio+=passo;semVoz+=passo;
-        if(silencio>1.5&&cantado){zerar();dica.textContent='Cante de novo'}
-        if(semVoz>5){dica.textContent='Não estou ouvindo. Chegue mais perto.'}
+        silencio+=passo;
+        if(uma&&silencio>1.2&&cantado){zerar();dica.textContent='Cante de novo'}
         return;
       }
-      silencio=0;semVoz=0;cantado+=passo;voz.push({t:cantado,m});
-      dica.textContent='Segure';
-      cheio.style.width=Math.min(100,100*cantado/encher)+'%';
+      silencio=0;cantado+=passo;voz.push({t:cantado,m});
+      encherAte(Math.min(1,cantado/encher));
       if(cantado>=encher)fecharNota();
     }
     function fecharNota(){
-      // Ignora o começo (o ataque e o caminho até a nota).
-      const fim=voz.filter(p=>p.t>cantado*.4).map(p=>p.m),r=avaliarTrecho(fim,q.alvos[atual].f);
-      if(r.firmeza<.5){zerar();dica.textContent='Segure uma nota só';return}
-      notas.push({cents:Math.round(r.cents),certa:Math.abs(r.cents)<=q.tolerancia});
-      anterior=mediaAparada(fim);atual++;zerar();ouvirDe=agora()+.25;antes=0;
+      // Vale a média do trecho final; o ataque fica de fora.
+      const trecho=voz.filter(p=>p.t>cantado*.4).map(p=>p.m),f=q.alvos[atual].f,r=avaliarTrecho(trecho,f);
+      if(uma&&r.firmeza<.65){zerar();dica.textContent='Segure uma nota só';return}
+      const cents=Math.round(r.cents),oit=oitavasDe(trecho,f,r.cents),afinada=Math.abs(cents)<=q.tolerancia;
+      notas.push({cents,oit,afinada,certa:afinada&&(!oit||oitavaLivre())});
+      anterior=mediaAparada(trecho);atual++;zerar();desde=agora()+.25;antes=0;
       desenharVisual();
-      if(atual>=q.alvos.length)return terminar();
-      contar();
+      if(atual>=q.alvos.length)terminar();
     }
-    const sinal=c=>c===0?'0':(c>0?'+':'−')+Math.abs(c);
     function terminar(pulou){
       if(feito)return;feito=true;vez++;clearInterval(relogio);parar();fecharMic();
-      ouvir.hidden=pular.hidden=barra.hidden=true;dica.textContent='';
+      microfone.hidden=repetir.hidden=pular.hidden=true;if(barra)barra.hidden=true;dica.textContent=erro.textContent='';
       const certo=!pulou&&notas.length===q.alvos.length&&notas.every(n=>n.certa);
       const media=notas.length?Math.round(notas.reduce((s,n)=>s+n.cents,0)/notas.length):null;
-      const afina=pulou?'':passos?notas.map(n=>sinal(n.cents)).join(' · ')+' cents.':`${sinal(media)} cents.`;
-      api.responder(certo,{item:q.item,texto:[afina,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
-      if(!certo&&q.gabarito){acordar();q.gabarito()}
+      let frase='';
+      if(uma){
+        encherAte(1,true);
+        a.el.append(h('b',{className:'no-anel '+(certo?'bom':'ruim')},certo?'✓':'✗'));
+        const n=notas[0];
+        if(n){
+          const d=Math.abs(n.cents),lado=n.cents>0?'acima':'abaixo';
+          frase=n.afinada&&!certo?'Nota certa, oitava errada.':certo?(d<8?'No centro.':`Afinado, ${d} cents ${lado}.`):`${d} cents ${n.cents>0?'alto':'baixo'}.`;
+          depois.append(n.oit?selo8(quantas(n.oit)):'',regua(n.cents,q.tolerancia));
+        }
+      }else if(!pulou){
+        frase=`${notas.filter(n=>n.certa).length} de ${notas.length} notas certas.`;
+        const fora=notas.filter(n=>n.oit);
+        if(fora.length)depois.append(selo8(fora.length===notas.length&&fora.every(n=>n.oit===fora[0].oit)?'Tudo '+quantas(fora[0].oit)
+          :`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`));
+      }
+      const tocarDepois=f=>()=>{renovarSom();acordar();parar();f()};
+      depois.append(h('div',{className:'linha-botoes'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false))),
+        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito))));
+      api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
     }
-    const contar=()=>{if(passos)ordem.textContent=`${Math.min(atual+1,q.alvos.length)} de ${q.alvos.length}`};
     // A primeira permissão precisa vir de um toque.
     async function comecar(){
-      comecarB.disabled=true;erro.textContent='';
-      try{await abrirMic()}catch(e){console.error(e);erro.textContent=erroDoMic(e);comecarB.disabled=false;return}
+      microfone.disabled=true;erro.textContent='';renovarSom();acordar();
+      try{await abrirMic()}catch(e){console.error(e);erro.textContent=erroDoMic(e);microfone.disabled=false;return}
       guardado.gravar('micOk',true);
       if(!el.isConnected)return fecharMic();
       ciclo();
     }
-    const erro=h('p',{className:'erro'}),ordem=h('p',{className:'mute'});
-    const comecarB=botao('Cantar',comecar,'principal');comecarB.prepend(iconeMic());
-    const ouvir=botaoOuvir(()=>{if(estado!=='tocando')ciclo()});
+    const microfone=h('button',{type:'button',className:'bola-mic',onclick:comecar},iconeMic(),h('span',{},'Ouvir e cantar'));
+    const repetir=botao(uma?'▶  Repetir a nota base':'▶  Repetir o tom e a 1ª nota',()=>ciclo(),'ouvir repetir');repetir.hidden=true;
     const pular=botao('Pular',()=>terminar(true),'link');
-    const corpo=h('div',{hidden:true},passos&&ordem,graf.el,barra,dica,ouvir,pular);
-    const el=h('div',{},lugar,comecarB,erro,corpo);
-    const escondeu=()=>{
-      if(!document.hidden||feito)return;
-      vez++;clearInterval(relogio);parar();fecharMic();estado='parado';
-      comecarB.hidden=false;comecarB.disabled=false;corpo.hidden=true;
-    };
+    if(uma)a.el.append(microfone);
+    const el=h('div',{},lugar,uma?a.el:[barra,microfone],dica,erro,repetir,depois,pular);
+    const escondeu=()=>{if(document.hidden&&!feito){vez++;desistir('')}};
     document.addEventListener('visibilitychange',escondeu);
-    contar();desenharVisual();
+    desenharVisual();
     // Depois da primeira pergunta, segue sozinho.
     if(api.seguinte&&guardado.ler('micOk',false))queueMicrotask(ciclo);
-    return{el,parar(){vez++;clearInterval(relogio);document.removeEventListener('visibilitychange',escondeu)}};
+    return{el,parar(){vez++;clearInterval(relogio);feito=true;document.removeEventListener('visibilitychange',escondeu)}};
   },
 
   ritmo(q,api){

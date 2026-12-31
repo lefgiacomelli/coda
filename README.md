@@ -9,6 +9,7 @@ App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar
 - **Regra de animação:** o que se move na tela anima a 60 quadros por segundo (`requestAnimationFrame`); só reduzir para 30 se pesar no iPhone.
 - `fonte/js/`: os arquivos entram na página em ordem de nome.
   - `10-musica`, `20-som`, `30-microfone`, `40-pauta`, `50-teclado`: elementos fixos.
+  - `55-comum`: canto (oitava, régua, anel) e sugestões, usados pelo app e pela bancada.
   - `60-respostas`: formas de responder (escolha, teclado, nota errada, canto, ritmo, pulso).
   - `70` a `74`: catálogo de exercícios. Um exercício novo é um item na lista `EXERCICIOS`; `id` e ordem dos níveis não mudam depois de publicados.
   - `80-motor`: rodadas, tempo e registro. `82` a `86`: telas e painel. `90-app`: entrada e Firebase.

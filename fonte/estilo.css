@@ -128,3 +128,29 @@ label.liberar{margin:10px 0 0}
 .voltar-app~header{padding-top:8px}body.em-exercicio .voltar-app,body.sub .voltar-app{display:none}
 button.principal.comecar{min-height:72px;font-size:20px;margin:0 0 18px}
 .marca{display:block;width:96px;height:96px;border-radius:22px;margin:28px auto 26px}
+
+/* canto, escada, cartões e sugestões */
+textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:var(--faixa);border:0;border-radius:12px;padding:10px}
+.oitava{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:99px;font-weight:700;border:2px solid var(--ritmo);color:var(--ritmo)}.oitava.fora{border-color:var(--errado);color:var(--errado)}
+.bola-mic{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;width:148px;height:148px;margin:14px auto;border-radius:50%;background:var(--destaque);color:var(--sobre);font-weight:700;font-size:15px}
+.bola-mic svg.mic{width:44px;height:44px;margin:0}.bola-mic:disabled{opacity:.7}.bola-mic.ouvindo{animation:pulsa 1.2s infinite}.bola-mic.ouvindo span{display:none}
+@keyframes pulsa{50%{transform:scale(1.07)}}
+.anel{position:relative;width:240px;height:240px;margin:0 auto}.anel>svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.anel circle{fill:none;stroke-width:14}.anel .trilho-a{stroke:var(--faixa)}.anel .arco{stroke:var(--certo);stroke-linecap:round;transition:stroke-dashoffset .1s}
+.anel .bola-mic{position:absolute;left:46px;top:46px;margin:0}
+.regua{position:relative;height:44px;margin:4px 6px 14px;border-bottom:2px solid var(--mute)}
+.regua i{position:absolute;bottom:0}.regua .faixa{height:28px;background:var(--certo);opacity:.25}.regua .meio-r{left:50%;width:2px;height:28px;background:var(--certo)}
+.regua .ponto{width:18px;height:18px;margin:0 0 5px -9px;border-radius:50%;background:var(--ink)}
+.regua span{position:absolute;bottom:-22px;left:0;font-size:12px;color:var(--mute)}.regua span+span{left:auto;right:0}
+.escada{display:grid;gap:5px}.degrau{width:51%;min-height:40px;padding:6px;font-weight:700}.degrau.base{background:var(--destaque);color:var(--sobre)}
+.folha-fundo{position:fixed;inset:0;z-index:40;background:#0009;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 16px}
+.folha{width:100%;max-width:480px;background:var(--bg);border:1px solid var(--linha);border-radius:18px;padding:4px 16px 12px}
+.regua{margin-bottom:34px}
+.no-anel{position:absolute;inset:0;display:grid;place-items:center;font-size:72px}.no-anel.bom{color:var(--certo)}.no-anel.ruim{color:var(--errado)}
+.anel .arco{transition:none}.poco .bolinha{transition:none}
+button.repetir{margin:4px 0 10px}
+.opcoes.cartoes .opcao{min-height:88px;font-size:19px;font-weight:700}
+.sugerir{background:none;border:0;padding:0;min-width:40px;font-size:20px}
+.canto-acoes{text-align:center}
+.degrau.certa{border-color:var(--certo);background:var(--bom-bg)}.degrau.errada{border-color:var(--errado);background:var(--ruim-bg)}
+.anel:has(.no-anel.ruim) .arco{stroke:var(--errado)}

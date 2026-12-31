@@ -41,7 +41,7 @@ EXERCICIOS.push(
   {id:'har-acorde',cat:'harmonia',nome:'Acorde',rodadas:10,
    niveis:['Maior ou menor','Com diminuto e aumentado','Com sétimas','Inversões'],
    gerar(n){
-     const raiz=TOM_MIDI()+rnd(5);
+     const raiz=n<2?60+rnd(8):TOM_MIDI()+rnd(5); // tríades num registro em que soam claras
      if(n===3){
        const q=sortear(['M','m']),inv=sortearNovo([0,1,2],'inv'),s=ACORDES[q].s;
        const notas=[0,1,2].map(i=>raiz+s[(i+inv)%3]+(i+inv>=3?12:0)),nomes=['Fundamental','1ª inversão','2ª inversão'];
@@ -50,7 +50,7 @@ EXERCICIOS.push(
          tocar:()=>{acorde(notas,0,1.8,.34);return 1.8},aoErrar:()=>{melodia(notas,.45);acorde(notas,1.5,1.5,.34)}};
      }
      const tipos=[['M','m'],['M','m','d','a'],['M','m','7','maj7','m7']][n],q=sortearNovo(tipos,'ac'+n),notas=ACORDES[q].s.map(s=>raiz+s);
-     return{tipo:'escolha',enunciado:'Que acorde?',colunas:n===0?2:1,opcoes:tipos.map(k=>ACORDES[k].nome),certa:tipos.indexOf(q),item:ACORDES[q].nome.toLowerCase(),
+     return{tipo:'escolha',layout:n<2?'cartoes':'',enunciado:'Que acorde?',colunas:n===0?2:1,opcoes:tipos.map(k=>ACORDES[k].nome),certa:tipos.indexOf(q),item:ACORDES[q].nome.toLowerCase(),
        explicacao:`${ACORDES[q].nome}: ${notas.map(nomeMidi).join(', ')}.`,
        tocar:()=>{acorde(notas,0,1.8,.34);return 1.8},aoErrar:()=>{melodia(notas,.45);acorde(notas,notas.length*.45+.1,1.5,.34)}};
    }},

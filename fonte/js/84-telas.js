@@ -225,8 +225,18 @@ function telaAjustes(){
     h('h3',{},'Voz'),escolherVoz(telaAjustes),
     h('h3',{},'Timbre'),timbre,
     h('label',{},fone,'Uso fone de ouvido'),
+    h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
+    (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
     h('p',{className:'mute'},'Versão {{VERSAO}}'));
+}
+function sugestoesNosAjustes(){
+  const copiar=(rotulo,texto)=>{
+    const b=botao(rotulo,async()=>{try{await navigator.clipboard.writeText(texto());b.textContent='Copiado. Cole na conversa.'}catch{area.value=texto();area.hidden=false;area.select()}},'largo');
+    return b;
+  };
+  const area=h('textarea',{hidden:true,readOnly:true,rows:4});
+  return[h('h3',{},'Sugestões'),copiar('Copiar minhas sugestões',()=>textoDasSugestoes()||'Nada anotado ainda.'),copiar('Copiar o código de envio',codigoDeEnvio),area];
 }
 // Telas de dentro não repetem o nome da aba no alto.
 const telaDeDentro=()=>document.body.classList.add('sub');

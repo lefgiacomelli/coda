@@ -70,15 +70,6 @@ const notas=()=>guardado.ler('bancada',{});
 function marcar(chave,valor){const m=notas();if(valor)m[chave]=valor;else delete m[chave];guardado.gravar('bancada',m);agendarEnvio()}
 
 // ---------- Envio dos comentários ----------
-// Vão para um documento do Firestore cujo nome é um código aleatório deste aparelho (ver firestore.rules).
-// Sem o código não dá para ler; o repositório não tem código nenhum. O que não for enviado continua no aparelho.
-const BANCO='https://firestore.googleapis.com/v1/projects/percepcao-sacrum-cor/databases/(default)/documents/bancada/';
-const CHAVE_WEB='AIzaSyBgL4ob3ALE-YYuVTFfGRwmju5COvcIwZI';
-function codigoDeEnvio(){
-  let c=guardado.ler('envio',null);
-  if(!c){c=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');guardado.gravar('envio',c)}
-  return c;
-}
 let esperaEnvio;
 const agendarEnvio=()=>{clearTimeout(esperaEnvio);esperaEnvio=setTimeout(enviar,2000)};
 async function enviar(){
@@ -86,30 +77,13 @@ async function enviar(){
   const texto=resumo().slice(0,19000);
   if(texto===guardado.ler('enviado',null))return true;
   if(texto===NADA&&!guardado.ler('enviado',null))return false;
-  try{
-    const r=await fetch(BANCO+codigoDeEnvio()+'?key='+CHAVE_WEB,{method:'PATCH',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({fields:{texto:{stringValue:texto},quando:{timestampValue:new Date().toISOString()}}})});
-    if(r.ok)guardado.gravar('enviado',texto);
-    return r.ok;
-  }catch{return false}
+  const ok=await enviarDoc('',texto);
+  if(ok)guardado.gravar('enviado',texto);
+  return ok;
 }
 // Botão do canto: abre uma caixa para escrever sobre o que está na tela.
 function botaoFeedback(chave,titulo){
-  const b=botao('💬',()=>{
-    const campo=h('textarea',{rows:5,placeholder:'O que melhorar?',value:notas()[chave]||''}),estado=h('p',{className:'mute centro'});
-    const fechar=()=>fundo.remove();
-    const mandar=botao('Enviar',async()=>{
-      marcar(chave,campo.value.trim());mandar.disabled=true;estado.textContent='Enviando…';
-      const ok=await enviar();mandar.disabled=false;
-      estado.textContent=ok?'Enviado ✓':'Salvo no aparelho. O envio automático ainda não está ligado.';
-      if(ok)setTimeout(fechar,900);
-    },'principal');
-    campo.oninput=()=>marcar(chave,campo.value.trim());
-    const fundo=h('div',{className:'folha-fundo',onclick:ev=>{if(ev.target===fundo)fechar()}},
-      h('div',{className:'folha'},h('h3',{},titulo),campo,mandar,estado,botao('Fechar',fechar,'link')));
-    // Fica fora do palco deitado: o teclado do iPhone abre em pé quando o aparelho está em pé.
-    document.body.append(fundo);campo.focus();
-  },'canto-fb');
+  const b=botao('💬',()=>folhaDeSugestao(titulo,notas()[chave]||'',texto=>marcar(chave,texto),enviar),'canto-fb');
   b.ariaLabel='Enviar sugestão';return b;
 }
 // Exercícios com teclado: ocupam a tela inteira, deitada (o iPhone não deixa a página girar o aparelho, então ela se desenha girada).

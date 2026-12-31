@@ -1,9 +1,4 @@
 // ---------- Cantar ----------
-// Outra oitava: a afinação é medida sem ela, e o resultado avisa à parte.
-const oitavaLivre=()=>guardado.ler('oitavaLivre',true);
-const oitavasDe=(midis,hz,cents)=>Math.round((mediana(midis)-midiDeHz(hz)-cents/100)/12);
-const quantas=o=>`${Math.abs(o)===1?'8ª':Math.abs(o)+' oitavas'} ${o>0?'acima':'abaixo'}`;
-const selo8=texto=>h('span',{className:'oitava'+(oitavaLivre()?'':' fora')},texto);
 // Uma nota a cantar: uníssono, intervalo ou a terça de um acorde.
 function tarefaDeCanto(){
   const v=vozAtual();
@@ -14,8 +9,6 @@ function tarefaDeCanto(){
   return{nome,alvo,m,referencia,tolerancia:razao?25:30,
     gabarito:()=>{if(razao){referencia();tom(alvo,0,2.4,.2)}else{nota(m,0,.9,.3);tom(alvo,1,1.4,.3)}}};
 }
-const CALIBRA=.6; // segundos medindo o ambiente antes de pedir a voz
-const NAO_OUVI='Não ouvi sua voz. Cante mais perto do microfone.';
 // Regra do projeto: o que se move na tela anima a 60 quadros por segundo; a medição da voz pode ser mais lenta.
 function suave(c,aplicar){
   let alvo=0,v=0,antes=0;
@@ -85,20 +78,7 @@ function cantarUma(c,tarefa,visual,fim){
   }
   return[microfone,dica,repetir,erro];
 }
-// Régua de cents: onde ficou a média em relação à nota.
-function regua(cents,tol){
-  const x=v=>50+Math.max(-100,Math.min(100,v))/2+'%';
-  const faixa=h('i',{className:'faixa'}),ponto=h('i',{className:'ponto'});
-  faixa.style.left=x(-tol);faixa.style.width=tol+'%';ponto.style.left=x(cents);
-  return h('div',{className:'regua'},faixa,h('i',{className:'meio-r'}),ponto,h('span',{},'baixo'),h('span',{},'alto'));
-}
 const titulao=(t,sub)=>h('div',{className:'titulao'},h('b',{},t),sub&&h('small',{},sub));
-
-function anel(){
-  const R=88,C=2*Math.PI*R,arco=svg('circle',{cx:100,cy:100,r:R,class:'arco','stroke-dasharray':C,'stroke-dashoffset':C});
-  const el=h('div',{className:'anel'},svg('svg',{viewBox:'0 0 200 200'},svg('circle',{cx:100,cy:100,r:R,class:'trilho-a'}),arco));
-  return{el,encher:p=>arco.setAttribute('stroke-dashoffset',C*(1-p))};
-}
 
 BANCADA.push({id:'cantar',cat:'melodia',icone:'cantar',nome:'Cante a nota',junta:'mesma nota · intervalo · completar o acorde',variantes:[
   {nome:'Às cegas',dica:'Só o anel enche. A altura aparece no fim.',montar(c){
