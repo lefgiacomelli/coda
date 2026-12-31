@@ -106,7 +106,7 @@ BANCADA.push({id:'cantar',cat:'melodia',icone:'cantar',nome:'Cante a nota',junta
     const partes=cantarUma(c,t,{medir:({parte})=>enche.ir(parte)},certo=>{enche.pular(1);a.el.append(h('b',{className:'no-anel '+(certo?'bom':'ruim')},certo?'✓':'✗'))});
     a.el.append(partes[0]);c.por(titulao(t.nome),a.el,partes.slice(1));
   }},
-  {nome:'Bolinha',dica:'A bolinha é a sua voz. Leve até a faixa verde.',montar(c){
+  {nome:'Bolinha',fora:true,dica:'A bolinha é a sua voz. Leve até a faixa verde.',montar(c){
     const t=tarefaDeCanto(),bolinha=h('i',{className:'bolinha',hidden:true}),faixa=h('i',{className:'faixa'}),cheio=h('i'),ultimos=[];
     // Escala: ±2 semitons de cima a baixo.
     faixa.style.top=50-t.tolerancia/4+'%';faixa.style.height=t.tolerancia/2+'%';
@@ -126,7 +126,7 @@ BANCADA.push({id:'cantar',cat:'melodia',icone:'cantar',nome:'Cante a nota',junta
     const partes=cantarUma(c,t,visual,()=>{});
     c.por(titulao(t.nome),h('div',{className:'dois'},poco,h('div',{className:'coluna'},cheio)),partes);
   }},
-  {nome:'Rastro',dica:'O desenho da sua voz no tempo, com a faixa da nota.',montar(c){
+  {nome:'Rastro',fora:true,dica:'O desenho da sua voz no tempo, com a faixa da nota.',montar(c){
     const t=tarefaDeCanto(),g=graficoDeAltura({segundos:4,meia:2}),cheio=h('i');g.el.classList.add('alto');
     const enche=suave(c,v=>cheio.style.width=v*100+'%');let dados=null;
     // O gráfico redesenha a cada quadro enquanto o microfone está aberto.
@@ -201,7 +201,7 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
     };
     c.por(lugar,h('div',{className:'sustento'},cheio),dica,b,repetir,erro);
   }},
-  {nome:'Karaokê',dica:'As notas correm no tempo. Cante quando a linha passar.',montar(c){
+  {nome:'Karaokê',fora:true,dica:'As notas correm no tempo. Cante quando a linha passar.',montar(c){
     const s=melodiaDeSolfejo(),dur=1.2,total=dur*s.midis.length,tela=h('canvas',{className:'grafico-altura alto'}),dica=h('p',{className:'dica'}),erro=h('p',{className:'erro'});
     const lo=Math.min(...s.midis)-2,hi=Math.max(...s.midis)+2,pontos=[];let inicio=null,certas=null;
     function desenhar(agora){

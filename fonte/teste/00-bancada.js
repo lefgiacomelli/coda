@@ -134,7 +134,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),
       ...BANCADA.filter(e=>e.cat===cat).map(e=>{
-        const selos=e.variantes.map((_,i)=>{const v=m[e.id+'.'+i];return h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
+        const selos=e.variantes.map((x,i)=>{const v=m[e.id+'.'+i];return !x.fora&&h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
         return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
           h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
       })]),
@@ -173,7 +173,8 @@ function resumo(){
 function telaExercicio(e,i){
   desmontar();document.body.classList.add('sub');
   const v=e.variantes[i],area=h('div',{className:'palco '+e.cat+(e.id==='acorde'||e.id==='cadencia'?' limpa':'')});
-  const seg=h('div',{className:'segmentos'},e.variantes.map((x,k)=>{
+  const seg=h('div',{className:'segmentos'},...e.variantes.map((x,k)=>{
+    if(x.fora)return null; // o índice se mantém, e com ele as marcas
     const b=botao(LETRA[k],()=>telaExercicio(e,k),k===i?'ativo':'');b.append(h('small',{},x.nome));return b;
   }));
   const opiniao=h('div',{className:'opiniao'});
