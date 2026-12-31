@@ -1935,7 +1935,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 19'));
+    h('p',{className:'mute'},'Versão 20'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2218,7 +2218,7 @@ async function conectar(){
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
     }},h('img',{src:'icone.png?v=3',alt:'',className:'marca'}),campo,erro,ok),
-    botao('Sou o maestro',loginRegente,'link'));
+    botao('Sou o regente',loginRegente,'link'));
   }
 
   // Se a tela já veio da cópia, aqui só confere com o banco e redesenha se algo mudou.

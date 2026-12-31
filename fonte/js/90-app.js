@@ -111,7 +111,7 @@ async function conectar(){
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
     }},h('img',{src:'icone.png?v=3',alt:'',className:'marca'}),campo,erro,ok),
-    botao('Sou o maestro',loginRegente,'link'));
+    botao('Sou o regente',loginRegente,'link'));
   }
 
   // Se a tela já veio da cópia, aqui só confere com o banco e redesenha se algo mudou.
