@@ -1,6 +1,6 @@
-# percepcao
+# Coda
 
-Coda (antes "Percepção"). O endereço, o repositório, as chaves `percepcao.*` e o projeto Firebase mantêm o nome antigo. Marca: sinal de coda (U+E048) da Finale Maestro; títulos em Maestro Text (OFL, `letras/OFL-maestro.txt`).
+App em https://lefgiacomelli.github.io/coda/ (antes "Percepção"). Só as chaves `percepcao.*`, o cache do `sw.js` e o projeto Firebase mantêm o nome antigo, para não perder dados. Marca: sinal de coda (U+E048) da Finale Maestro; títulos em Maestro Text (OFL, `letras/OFL-maestro.txt`).
 
 App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar.py`, que gera `index.html` e `sw.js`. A cada publicação, suba `VERSAO` em `fonte/gerar.py`.
 
