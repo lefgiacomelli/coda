@@ -1,5 +1,5 @@
 // Abre pela cópia guardada, sem esperar a rede. Versão nova chega por este arquivo, que muda a cada publicação.
-const C='percepcao-v15';
+const C='percepcao-v16';
 // Arquivos que nunca mudam de conteúdo no mesmo endereço: passam de uma versão para a outra sem baixar de novo.
 // A versão do Firebase é a mesma de fonte/js/90-app.js.
 const FIXOS=['letras/baskerville-normal.woff2','letras/baskerville-normal-ext.woff2','letras/source-sans.woff2','letras/source-sans-ext.woff2','lib/vexflow-4.2.5.js',
@@ -16,6 +16,10 @@ self.addEventListener('fetch',e=>{
   const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
   const raiz=new URL('./',location).pathname;
   if(q.mode==='navigate'){
+    // Bancada de teste: rede primeiro; sem rede, a última cópia.
+    if(u.pathname===raiz+'bancada/')return e.respondWith(fetch(u.href,{cache:'no-cache'})
+      .then(async r=>{if(r.ok)await(await caches.open(C)).put('bancada/',r.clone());return r})
+      .catch(()=>caches.match('bancada/',{cacheName:C})));
     if(u.pathname!==raiz&&u.pathname!==raiz+'index.html')return;
     const rede=fetch(u.href,{cache:'no-cache'}).then(async r=>{if(r.ok&&r.type==='basic')await(await caches.open(C)).put('./',r.clone());return r});
     e.waitUntil(rede.catch(()=>{}));

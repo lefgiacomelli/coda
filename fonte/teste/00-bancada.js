@@ -138,7 +138,7 @@ function telaInicial(){
         return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
           h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
       })]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado. O app anterior está guardado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
@@ -148,8 +148,7 @@ function telaConfig(){
     h('h3',{},'Voz'),grupo(VOZES,vozAtual(),id=>{guardado.gravar('voz',id);telaConfig()},'vozes'),
     h('h3',{},'Canto'),h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     h('h3',{},'Timbre'),grupo(TIMBRES,timbreAtual(),id=>{guardado.gravar('timbre',id);telaConfig();tocar(()=>[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25)))},''),
-    h('h3',{},'Envio dos comentários'),envio(),
-    h('h3',{},'Em construção'),botao('Prévia do app completo ›',()=>location.href='previa/','largo centro-t'));
+    h('h3',{},'Envio dos comentários'),envio());
   scrollTo(0,0);
 }
 function envio(){

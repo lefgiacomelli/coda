@@ -122,5 +122,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .atalho{position:relative}.atalho .validar{position:absolute;top:-2px;left:50%;margin-left:16px;border:2px solid var(--bg);width:22px;height:22px}
 .legenda{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}.legenda .validar{margin:0}
 label.liberar{margin:10px 0 0}
-.voltar-testes{display:block;max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px 0;color:var(--mute);font-size:15px}
-.voltar-testes~header{padding-top:8px}body.em-exercicio .voltar-testes{display:none}
+.voltar-app{display:block;max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px 0;color:var(--mute);font-size:15px}
+.voltar-app~header{padding-top:8px}body.em-exercicio .voltar-app,body.sub .voltar-app{display:none}
+button.principal.comecar{min-height:72px;font-size:20px;margin:0 0 18px}

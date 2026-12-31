@@ -18,12 +18,13 @@ const ICONES={
   treinos:'M4 5h16M4 12h16M4 19h16',
   progresso:'M5 20v-7M12 20V5M19 20v-11',
   ajustes:'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
-  partituras:'M9 18a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0M9 18V5l11-2v13M20 16a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0',
+  testes:'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9',
+  repertorio:'M9 18a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0M9 18V5l11-2v13M20 16a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0',
   cantores:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.8M17 14.5c2.4.6 4 2.6 4 5.5'
 };
 function abas(){
-  const lista=app.modo==='regente'?[['cantores','Coro',telaCantores],['treinos','Exercícios',telaTreinos],['partituras','Partituras',telaPartituras],['ajustes','Ajustes',telaAjustes]]
-    :[['hoje','Hoje',telaHoje],['treinos','Exercícios',telaTreinos],['progresso','Progresso',telaProgresso],['ajustes','Ajustes',telaAjustes]];
+  const lista=app.modo==='regente'?[['cantores','Coro',telaCantores],['treinos','Exercícios',telaTreinos],['repertorio','Repertório',telaRepertorio],['testes','Testes',()=>location.href='bancada/'],['ajustes','Ajustes',telaAjustes]]
+    :[['hoje','Hoje',telaHoje],['treinos','Exercícios',telaTreinos],['repertorio','Repertório',telaRepertorio],['progresso','Progresso',telaProgresso],['ajustes','Ajustes',telaAjustes]];
   trocaDeVisao();
   $abas.replaceChildren(...lista.map(([id,nome,abrir])=>{
     const i=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:ICONES[id]}));
@@ -133,9 +134,9 @@ function telaHoje(){
     quemSimulo(),
     !trilha.length&&aviso('Nenhum exercício liberado para este treino ainda.'),
     trilha.length>0&&!vozEscolhida()&&h('div',{className:'cartao'},h('p',{},h('b',{},'Sua voz')),escolherVoz(telaHoje)),
-    bolinhas,
-    pendentes.length?botao('Começar',()=>seguir(pendentes,0),'principal')
+    pendentes.length?botao('Começar · '+exercicio(pendentes[0].ex).nome,()=>{acordar();seguir(pendentes,0)},'principal comecar')
       :trilha.length>0&&h('p',{className:'parabens'},'✓ Em dia'),
+    bolinhas,
     trilha.map(b=>{
       const ex=exercicio(b.ex),s=situacao(b),vezes=b.vezes||3,feitas=Math.min(s.semana,vezes);
       const barra=h('i');barra.style.width=100*feitas/vezes+'%';
@@ -203,10 +204,10 @@ function telaProgresso(){
   mostrar(quemSimulo(),relatorio(app.treinos,{meta:app.cantor.meta||4,nome:app.cantor.nome}));
 }
 
-// ---------- Partituras (lugar reservado) ----------
-function telaPartituras(){
-  marcarAba('partituras');
-  mostrar(aviso('Em breve: o repertório, cada um estudando a sua voz. Por enquanto só você vê esta aba.'));
+// ---------- Repertório (lugar reservado) ----------
+function telaRepertorio(){
+  marcarAba('repertorio');
+  mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
 }
 
 // ---------- Ajustes e ferramentas ----------

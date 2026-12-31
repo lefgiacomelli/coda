@@ -16,6 +16,10 @@ self.addEventListener('fetch',e=>{
   const q=e.request,u=new URL(q.url);if(q.method!=='GET')return;
   const raiz=new URL('./',location).pathname;
   if(q.mode==='navigate'){
+    // Bancada de teste: rede primeiro; sem rede, a última cópia.
+    if(u.pathname===raiz+'bancada/')return e.respondWith(fetch(u.href,{cache:'no-cache'})
+      .then(async r=>{if(r.ok)await(await caches.open(C)).put('bancada/',r.clone());return r})
+      .catch(()=>caches.match('bancada/',{cacheName:C})));
     if(u.pathname!==raiz&&u.pathname!==raiz+'index.html')return;
     const rede=fetch(u.href,{cache:'no-cache'}).then(async r=>{if(r.ok&&r.type==='basic')await(await caches.open(C)).put('./',r.clone());return r});
     e.waitUntil(rede.catch(()=>{}));
