@@ -110,7 +110,7 @@ async function conectar(){
         await inicio();
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
-    }},h('img',{src:'icone.png?v=2',alt:'',className:'marca'}),campo,erro,ok),
+    }},h('img',{src:'icone.png?v=3',alt:'',className:'marca'}),campo,erro,ok),
     botao('Sou o maestro',loginRegente,'link'));
   }
 
