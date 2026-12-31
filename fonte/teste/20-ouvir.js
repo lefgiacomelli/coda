@@ -35,7 +35,7 @@ BANCADA.push({id:'grau',cat:'harmonia',icone:'grau',nome:'Que nota soou?',junta:
       c.fim(m===q.midi,q.texto+` A nota era ${nomeMidi(q.midi)}.`,botaoTocar(q.par,'As duas notas'));
     }});
     piano.classList.add('grande');
-    c.por(botaoTocar(q.tocarTudo,'Ouvir','ouvir grande'),piano);
+    c.por(botaoTocar(q.tocarTudo,'Ouvir','ouvir grande'),piano);deitar(c,c.el.dataset.fb);
     tocar(q.tocarTudo);
   }}
 ]});
@@ -220,6 +220,7 @@ BANCADA.push({id:'ditado',cat:'harmonia',icone:'ditado',nome:'Ditado melódico',
       c.fim(tocadas.every((v,i)=>v===q.midis[i]),q.texto,botaoTocar(q.so,'A melodia'));
     }});piano.classList.add('grande');
     c.por(botaoTocar(q.tocarTudo,'Ouvir','ouvir grande'),h('div',{className:'casas'},casas),piano,botao('⌫ Apagar',()=>{if(!c.feito){tocadas.pop();mostrar()}},'link'));
+    deitar(c,c.el.dataset.fb);
     tocar(q.tocarTudo);
   }},
   {nome:'Partituras',dica:'Três partituras, uma é a que soou.',montar(c){

@@ -40,6 +40,7 @@ BANCADA.push({id:'nota',cat:'leitura',icone:'nota',nome:'Leia a nota',junta:'5 n
       const el=teclado({de,ate,aoTocar:m=>responder(m===midiDe(x),()=>el.querySelector(`[data-midi="${midiDe(x)}"]`)?.classList.add('marcada'))});
       el.classList.add('grande');return el;
     });
+    deitar(c,c.el.dataset.fb);
   }},
   {nome:'Na pauta',dica:'Ao contrário: arraste a nota até o lugar do nome pedido.',montar(c){
     const clave=vozAtual().clave,grafia=clave==='bass'?'bass':'treble',[lo,hi]=PAUTA[clave],alvoL=rnd(7);

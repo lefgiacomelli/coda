@@ -25,7 +25,7 @@ const bola=e=>h('span',{className:'bola '+e.cat},svg('svg',{viewBox:'0 0 24 24',
 // ---------- Vida de um exemplo ----------
 // Tudo o que um exemplo liga (relógios, animação, microfone, som) é desligado quando ele sai da tela.
 let limpeza=[],emTela=null;
-function desmontar(){limpeza.splice(0).forEach(f=>{try{f()}catch(e){console.error(e)}});parar();fecharMic()}
+function desmontar(){document.querySelector('.folha-fundo')?.remove();limpeza.splice(0).forEach(f=>{try{f()}catch(e){console.error(e)}});parar();fecharMic()}
 function novaVida(el,outro){
   let viva=true;limpeza.push(()=>viva=false);
   const c={el,
@@ -67,7 +67,59 @@ function escolhas(c,opcoes,certa,aoEscolher,colunas=2){
 
 // ---------- Telas ----------
 const notas=()=>guardado.ler('bancada',{});
-function marcar(chave,valor){const m=notas();if(valor)m[chave]=valor;else delete m[chave];guardado.gravar('bancada',m)}
+function marcar(chave,valor){const m=notas();if(valor)m[chave]=valor;else delete m[chave];guardado.gravar('bancada',m);agendarEnvio()}
+
+// ---------- Envio dos comentários ----------
+// Vão para um documento do Firestore cujo nome é um código aleatório deste aparelho (ver firestore.rules).
+// Sem o código não dá para ler; o repositório não tem código nenhum. O que não for enviado continua no aparelho.
+const BANCO='https://firestore.googleapis.com/v1/projects/percepcao-sacrum-cor/databases/(default)/documents/bancada/';
+const CHAVE_WEB='AIzaSyBgL4ob3ALE-YYuVTFfGRwmju5COvcIwZI';
+function codigoDeEnvio(){
+  let c=guardado.ler('envio',null);
+  if(!c){c=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');guardado.gravar('envio',c)}
+  return c;
+}
+let esperaEnvio;
+const agendarEnvio=()=>{clearTimeout(esperaEnvio);esperaEnvio=setTimeout(enviar,2000)};
+async function enviar(){
+  clearTimeout(esperaEnvio);
+  const texto=resumo().slice(0,19000);
+  if(texto===guardado.ler('enviado',null))return true;
+  if(texto===NADA&&!guardado.ler('enviado',null))return false;
+  try{
+    const r=await fetch(BANCO+codigoDeEnvio()+'?key='+CHAVE_WEB,{method:'PATCH',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({fields:{texto:{stringValue:texto},quando:{timestampValue:new Date().toISOString()}}})});
+    if(r.ok)guardado.gravar('enviado',texto);
+    return r.ok;
+  }catch{return false}
+}
+// Botão do canto: abre uma caixa para escrever sobre o que está na tela.
+function botaoFeedback(chave,titulo){
+  const b=botao('💬',()=>{
+    const campo=h('textarea',{rows:5,placeholder:'O que melhorar?',value:notas()[chave]||''}),estado=h('p',{className:'mute centro'});
+    const fechar=()=>fundo.remove();
+    const mandar=botao('Enviar',async()=>{
+      marcar(chave,campo.value.trim());mandar.disabled=true;estado.textContent='Enviando…';
+      const ok=await enviar();mandar.disabled=false;
+      estado.textContent=ok?'Enviado ✓':'Salvo no aparelho. O envio automático ainda não está ligado.';
+      if(ok)setTimeout(fechar,900);
+    },'principal');
+    campo.oninput=()=>marcar(chave,campo.value.trim());
+    const fundo=h('div',{className:'folha-fundo',onclick:ev=>{if(ev.target===fundo)fechar()}},
+      h('div',{className:'folha'},h('h3',{},titulo),campo,mandar,estado,botao('Fechar',fechar,'link')));
+    // Fica fora do palco deitado: o teclado do iPhone abre em pé quando o aparelho está em pé.
+    document.body.append(fundo);campo.focus();
+  },'canto-fb');
+  b.ariaLabel='Enviar sugestão';return b;
+}
+// Exercícios com teclado: ocupam a tela inteira, deitada (o iPhone não deixa a página girar o aparelho, então ela se desenha girada).
+function deitar(c,chave){
+  const area=c.el;
+  const entrar=botao('⤢  Tela deitada',()=>{area.classList.add('deitado');entrar.hidden=true},'largo centro-t entrar-deitado');
+  const sair=botao('✕',()=>{area.classList.remove('deitado');entrar.hidden=false},'sair-deitado');sair.ariaLabel='Voltar à tela em pé';
+  area.classList.add('deitado');entrar.hidden=true;
+  area.append(sair,botaoFeedback(chave,'Sugestão'),entrar);
+}
 
 function telaInicial(){
   desmontar();document.body.classList.remove('sub');$titulo.textContent='Teste';
@@ -86,7 +138,7 @@ function telaInicial(){
         return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
           h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
       })]),
-    copiar,area,h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado. O app anterior está guardado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado. O app anterior está guardado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
@@ -95,9 +147,17 @@ function telaConfig(){
   $tela.replaceChildren(botao('‹ Todos',telaInicial,'link'),h('h2',{},'Configurações'),
     h('h3',{},'Voz'),grupo(VOZES,vozAtual(),id=>{guardado.gravar('voz',id);telaConfig()},'vozes'),
     h('h3',{},'Canto'),h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
-    h('h3',{},'Timbre'),grupo(TIMBRES,timbreAtual(),id=>{guardado.gravar('timbre',id);telaConfig();tocar(()=>[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25)))},''));
+    h('h3',{},'Timbre'),grupo(TIMBRES,timbreAtual(),id=>{guardado.gravar('timbre',id);telaConfig();tocar(()=>[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25)))},''),
+    h('h3',{},'Envio dos comentários'),envio());
   scrollTo(0,0);
 }
+function envio(){
+  const estado=h('p',{className:'mute'},'Conferindo…'),codigo=h('input',{readOnly:true,value:codigoDeEnvio()});
+  enviar().then(ok=>estado.textContent=ok?'Ligado: os comentários chegam sozinhos.':resumo()===NADA?'Marque ou comente algo para testar o envio.':'Ainda não está ligado. Tudo continua salvo no aparelho.');
+  const copiar=botao('Copiar o código de envio',async()=>{try{await navigator.clipboard.writeText(codigo.value);copiar.textContent='Copiado. Cole na conversa.'}catch{codigo.select()}},'largo centro-t');
+  return h('div',{},estado,codigo,copiar);
+}
+const NADA='Nada marcado ainda.';
 function resumo(){
   const m=notas(),linhas=[];
   for(const e of BANCADA){
@@ -106,7 +166,8 @@ function resumo(){
     if(m[e.id+'.obs'])partes.push(`comentário sem opção: ${m[e.id+'.obs']}`);
     if(partes.length)linhas.push(`${e.nome}: ${partes.join('; ')}`);
   }
-  return linhas.length?linhas.join('\n'):'Nada marcado ainda.';
+  if(m['geral.obs'])linhas.push('Geral: '+m['geral.obs']);
+  return linhas.length?linhas.join('\n'):NADA;
 }
 
 function telaExercicio(e,i){
@@ -122,18 +183,20 @@ function telaExercicio(e,i){
       botao(t,()=>{marcar(e.id+'.'+i,atual===val?null:val);desenharOpiniao()},atual===val?'marcado':'')));
   };
   desenharOpiniao();
-  const obs=h('textarea',{rows:2,placeholder:`Ideia ou problema da opção ${LETRA[i]}`,value:notas()[e.id+'.'+i+'.obs']||'',oninput:()=>marcar(e.id+'.'+i+'.obs',obs.value.trim())});
   const antigo=notas()[e.id+'.obs'];
   $tela.replaceChildren(botao('‹ Todos',telaInicial,'link'),h('div',{className:'cabeca'},bola(e),h('h2',{},e.nome)),seg,
-    v.dica&&h('p',{className:'mute centro'},v.dica)||'',area,h('div',{className:'avaliar'},h('h3',{},`Opção ${LETRA[i]}`),opiniao,obs,antigo?h('p',{className:'mute'},'Seu comentário anterior (vale para o exercício): '+antigo):''));
+    v.dica&&h('p',{className:'mute centro'},v.dica)||'',area,botaoFeedback(e.id+'.'+i+'.obs',`${e.nome} · opção ${LETRA[i]}`),h('div',{className:'avaliar'},h('h3',{},`Opção ${LETRA[i]}`),opiniao,antigo?h('p',{className:'mute'},'Seu comentário anterior (vale para o exercício): '+antigo):''));
   scrollTo(0,0);
+  area.dataset.fb=e.id+'.'+i+'.obs';
   montarExemplo(v,area);
 }
 function montarExemplo(v,area){
-  desmontar();emTela=[v,area];area.replaceChildren();
+  desmontar();emTela=[v,area];area.replaceChildren();area.classList.remove('deitado');
   const c=novaVida(area,()=>montarExemplo(v,area));
   try{v.montar(c)}catch(err){console.error(err);area.append(h('p',{className:'erro'},'Falhou ao abrir.'),botao('Tentar de novo',()=>montarExemplo(v,area)))}
 }
+document.querySelector('.folha-fundo')?.remove();
+agendarEnvio();
 // Ao sair do app tudo desliga; ao voltar, o exemplo em andamento recomeça (o respondido fica).
 let interrompido=false;
 document.addEventListener('visibilitychange',()=>{

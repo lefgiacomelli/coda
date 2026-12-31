@@ -74,3 +74,23 @@ button.peca{min-width:0;padding:2px;display:grid;place-items:center}.peca .parti
 .limpa .opcao{min-height:88px;font-size:19px;font-weight:700}.limpa .dupla{gap:10px;margin-bottom:22px}.limpa .monte{margin-bottom:14px}.limpa .quatro-c{margin-bottom:18px}.limpa>button.ouvir.grande{margin-bottom:22px}
 .limpa .monte span{width:32px}
 button.centro-t{text-align:center!important}
+
+/* botão de sugestão, caixa e tela deitada */
+.canto-fb{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:15;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:20px}
+.folha-fundo{position:fixed;inset:0;z-index:40;background:#0009;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 16px}
+.folha{width:100%;max-width:480px;background:var(--bg);border:1px solid var(--linha);border-radius:18px;padding:4px 16px 12px}
+.regua{margin-bottom:34px}
+.no-anel{position:absolute;inset:0;display:grid;place-items:center;font-size:72px}.no-anel.bom{color:var(--certo)}.no-anel.ruim{color:var(--errado)}
+.anel .arco{transition:none}.poco .bolinha{transition:none}
+button.repetir{margin:4px 0 10px}
+.palco>.sair-deitado,.palco:not(.deitado)>.canto-fb{display:none}
+.palco.deitado{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:56px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+.palco.deitado>.sair-deitado{display:block;position:absolute;top:6px;left:max(10px,env(safe-area-inset-left));width:44px;min-height:44px;padding:0}
+.palco.deitado>.canto-fb{position:absolute;top:6px}
+.palco.deitado button.ouvir.grande{min-height:46px;margin-bottom:8px}.palco.deitado .teclado.grande{height:170px}.palco.deitado .casas{margin-bottom:6px}
+@media (orientation:portrait){
+  .palco.deitado{inset:auto;top:0;left:0;width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:translateX(100vw) rotate(90deg);
+    padding-left:max(16px,env(safe-area-inset-top));padding-right:max(16px,env(safe-area-inset-bottom))}
+  .palco.deitado>.sair-deitado{left:max(10px,env(safe-area-inset-top))}
+}
+.palco.deitado .partitura{min-height:0;margin:0}.palco.deitado .partitura svg{max-height:104px}.palco.deitado .luzes{margin:4px 0}.palco.deitado .teclado.grande{height:160px;margin:0 0 4px}

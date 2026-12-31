@@ -15,6 +15,14 @@ service cloud.firestore {
         && get(/databases/$(db)/documents/codigos/$(sessao().codigo)).data.cantorId == id;
     }
 
+    // Comentários do modo de teste: o nome do documento é um código aleatório do aparelho. Ninguém lista a coleção.
+    match /bancada/{codigo} {
+      allow get: if codigo.size() >= 24;
+      allow create, update: if codigo.size() >= 24
+        && request.resource.data.keys().hasOnly(['texto', 'quando'])
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 20000;
+    }
+
     match /admins/{uid} {
       allow get: if logado() && request.auth.uid == uid;
     }
