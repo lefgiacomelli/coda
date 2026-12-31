@@ -124,6 +124,18 @@ svg.mic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:8px;fill:no
 .hora{display:inline-block;min-width:46px;color:var(--mute);font-variant-numeric:tabular-nums}
 #instala{color:var(--ink);padding-top:calc(env(safe-area-inset-top) + 24px)}#instala img{display:block;width:72px;height:72px;border-radius:16px;margin:24px 0 16px}#instala h1{font-size:28px;margin:0 0 16px}#instala ol{list-style:none;padding:0;counter-reset:p}#instala li{display:flex;align-items:center;gap:14px;padding:9px 0;counter-increment:p}#instala li>span:last-child::before{content:counter(p) ". "}.s{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--faixa)}.s svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.s .c{fill:currentColor;stroke:none}.azul{color:#0a7aff}
 
+/* maestro: chave de visão e aviso de "em validação" */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#visao{display:flex;background:var(--faixa);border-radius:12px;padding:3px}
+#visao button{background:none;border:0;border-radius:9px;min-height:36px;padding:4px 12px;font-size:15px}
+#visao button.marcado{background:var(--bg)}
+.validar{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#d92d20;color:#fff;font:700 13px/1 var(--f);vertical-align:-4px;margin-left:8px}
+.atalho{position:relative}.atalho .validar{position:absolute;top:-2px;left:50%;margin-left:16px;border:2px solid var(--bg);width:22px;height:22px}
+.legenda{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}.legenda .validar{margin:0}
+label.liberar{margin:10px 0 0}
+.voltar-testes{display:block;max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px 0;color:var(--mute);font-size:15px}
+.voltar-testes~header{padding-top:8px}body.em-exercicio .voltar-testes{display:none}
+
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
 textarea{width:100%;font:inherit;font-size:15px;color:inherit;background:var(--faixa);border:0;border-radius:12px;padding:10px}
@@ -235,7 +247,7 @@ button.repetir{margin:4px 0 10px}
   <p>Depois, abra sempre pelo ícone Percepção.</p>
 </main>
 <div id="app" hidden>
-<header><h1 id="titulo">Percepção</h1></header>
+<header><h1 id="titulo">Percepção</h1><div id="visao" hidden></div></header>
 <nav id="abas" hidden></nav>
 <main id="tela"><p class="mute">Abrindo…</p></main>
 </div>
@@ -1616,7 +1628,7 @@ function telaInicial(){
         return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
           h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
       })]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 14 · nada aqui fica registrado. O app anterior está guardado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 15 · nada aqui fica registrado. O app anterior está guardado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
@@ -1626,7 +1638,8 @@ function telaConfig(){
     h('h3',{},'Voz'),grupo(VOZES,vozAtual(),id=>{guardado.gravar('voz',id);telaConfig()},'vozes'),
     h('h3',{},'Canto'),h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     h('h3',{},'Timbre'),grupo(TIMBRES,timbreAtual(),id=>{guardado.gravar('timbre',id);telaConfig();tocar(()=>[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25)))},''),
-    h('h3',{},'Envio dos comentários'),envio());
+    h('h3',{},'Envio dos comentários'),envio(),
+    h('h3',{},'Em construção'),botao('Prévia do app completo ›',()=>location.href='previa/','largo centro-t'));
   scrollTo(0,0);
 }
 function envio(){

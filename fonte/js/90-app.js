@@ -17,8 +17,9 @@ const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 // O que apareceu por último fica no aparelho: a próxima abertura mostra a tela sem esperar a internet.
 const semCarimbo=ts=>ts.map(t=>({...t,quando:instante(t)?.toISOString()||null}));
 function guardarCopia(){
-  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',cantor:app.cantor,treinos:semCarimbo(app.treinos)});
-  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
+  if(app.simulando)return;
+  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',liberados:app.liberados,cantor:app.cantor,treinos:semCarimbo(app.treinos)});
+  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',liberados:app.liberados,cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
 }
 const apagarCopia=()=>{guardado.apagar('copia');guardado.apagar('fila')};
 
@@ -41,10 +42,10 @@ function recuperarRascunho(){
 let ligarSaida,ligarBanco;
 const saidaPronta=new Promise(ok=>ligarSaida=ok),bancoPronto=new Promise(ok=>ligarBanco=ok);
 const sairDaConta=()=>saidaPronta.then(sair=>sair());
-const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','trocarCodigo','remover'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
+const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','trocarCodigo','remover','liberar'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
 
 function abrirDaCopia(c){
-  app.sair=sairDaConta;
+  app.sair=sairDaConta;app.liberados=c.liberados||[];
   if(c.modo==='regente'){
     app.modo='regente';banco=bancoDoRegente;listaDeCantores=c.cantores;
     abas();telaCantores();
@@ -76,6 +77,9 @@ async function conectar(){
   const doc=(...c)=>F.doc(db,...c),col=(...c)=>F.collection(db,...c);
   const lerTreinos=async id=>(await F.getDocs(F.query(col('cantores',id,'treinos'),F.where('dia','>=',diaAntes(DIAS_DE_HISTORICO))))).docs
     .map(d=>lerRegistro(d.data({serverTimestamps:'estimate'}))).sort(porQuando);
+  // A lista do que já foi validado fica em codigos/_exercicios: as regras já deixam quem entrou ler e só o maestro
+  // gravar, e um código digitado nunca tem "_".
+  const lerLiberados=async()=>(await F.getDoc(doc('codigos','_exercicios'))).data()?.liberados||[];
   const sair=()=>U.signOut(auth).then(()=>{apagarCopia();location.reload()});
   ligarSaida(sair);
 
@@ -90,7 +94,7 @@ async function conectar(){
   }
 
   function entrar(mensagem){
-    apagarCopia();app.modo=null;listaDeCantores=null;
+    apagarCopia();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
     $abas.hidden=true;$titulo.textContent='Percepção';
     const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');
@@ -107,7 +111,7 @@ async function conectar(){
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
     }},campo,erro,ok),
-    botao('Sou o regente',loginRegente,'link'));
+    botao('Sou o maestro',loginRegente,'link'));
   }
 
   // Se a tela já veio da cópia, aqui só confere com o banco e redesenha se algo mudou.
@@ -120,20 +124,20 @@ async function conectar(){
       const id=s.data().cantorId;
       enviarFila=()=>{const fila=guardado.ler('fila',[]);guardado.apagar('fila');fila.forEach(({cantorId,...reg})=>gravarTreino(cantorId,reg))};
       enviarFila();
-      let dados,treinos,antes;
+      let dados,treinos,liberados,antes;
       do{
         antes=feitosAgora;
-        const [c,ts]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id)]);
-        dados=c.data();treinos=ts;
+        const [c,ts,ls]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id),lerLiberados()]);
+        dados=c.data();treinos=ts;liberados=ls;
       }while(antes!==feitosAgora);
       if(!dados)return entrar(negado);
-      const retrato=()=>JSON.stringify([app.cantor,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
+      const retrato=()=>JSON.stringify([app.cantor,app.liberados,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
       const antigo=naTela?retrato():null;
-      app.modo='cantor';app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
+      app.modo='cantor';app.liberados=liberados;app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
       guardarCopia();
       if(!naTela){recuperarRascunho();abas();return telaHoje()}
       if(retrato()===antigo||document.body.classList.contains('em-exercicio'))return;
-      if(app.aba==='hoje')telaHoje();else if(app.aba==='progresso')telaProgresso();
+      if(app.aba==='hoje')telaHoje();else if(app.aba==='progresso')telaProgresso();else if(app.aba==='treinos'&&!document.body.classList.contains('sub'))telaTreinos();
     }catch(e){
       if(e.code==='permission-denied')return entrar(negado);
       if(naTela)return console.error(e);
@@ -153,14 +157,16 @@ async function conectar(){
   }
 
   async function inicioRegente(){
-    const naTela=app.modo==='regente';
+    const naTela=app.modo==='regente'||app.simulando;
     if(!naTela)mostrar(aviso('Carregando…'));
     try{
       if(!(await F.getDoc(doc('admins',auth.currentUser.uid))).exists())
-        return mostrar(h('p',{},'Esta conta não é de regente.'),botao('Sair',sair,'principal'));
+        return mostrar(h('p',{},'Esta conta não é de maestro.'),botao('Sair',sair,'principal'));
     }catch(e){if(naTela)return console.error(e);return falhouAqui(e,inicioRegente)}
-    app.modo='regente';app.sair=sair;
+    app.sair=sair;if(!app.simulando)app.modo='regente';
+    try{app.liberados=await lerLiberados()}catch(e){console.error(e)}
     banco={
+      liberar:ids=>F.setDoc(doc('codigos','_exercicios'),{liberados:ids}),
       async listar(){
         const cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({...d.data(),id:d.id}));
         await Promise.all(cantores.map(async c=>c.treinos=await lerTreinos(c.id)));
@@ -191,6 +197,8 @@ async function conectar(){
       if(!listaDeCantores)return;
       listaDeCantores=novos.map(n=>Object.assign(listaDeCantores.find(c=>c.id===n.id)||{},n));
       guardarCopia();
+      const naGrade=app.aba==='treinos'&&!document.body.classList.contains('sub')&&!document.body.classList.contains('em-exercicio');
+      if(naGrade&&!app.simulando)telaTreinos();
       const naLista=app.aba==='cantores'&&!document.body.classList.contains('sub')&&!document.body.classList.contains('em-exercicio');
       if(naLista&&!document.activeElement?.matches('input'))telaCantores();
     }catch(e){console.error(e)}
@@ -200,7 +208,7 @@ async function conectar(){
   const u=auth.currentUser;
   if(!u)return entrar();
   // A cópia é de outro tipo de conta: não serve.
-  if(app.modo&&(app.modo==='cantor')!==u.isAnonymous){apagarCopia();location.reload();return}
+  if(app.modo&&(app.modo==='cantor'&&!app.simulando)!==u.isAnonymous){apagarCopia();location.reload();return}
   return u.isAnonymous?inicio():inicioRegente();
 }
 comecar().catch(e=>{console.error(e);mostrar(h('p',{className:'erro'},'Não deu para abrir. Confira a internet.'),botao('Tentar de novo',()=>location.reload(),'principal'))});

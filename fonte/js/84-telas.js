@@ -1,6 +1,11 @@
 // ---------- Telas ----------
 // "app" é preenchido na entrada: {modo:'cantor'|'regente', cantor, treinos, registrar(reg), sair()}.
-const app={modo:null,cantor:null,treinos:[],aba:null};
+// "liberados": exercícios que o maestro já validou; os outros estão em validação e o cantor não vê.
+// "simulando": o maestro olhando o app como um cantor (nada é gravado).
+const app={modo:null,cantor:null,treinos:[],aba:null,liberados:[],simulando:false};
+const liberado=id=>app.liberados.includes(id);
+const visivel=id=>app.modo==='regente'||liberado(id);
+const emValidacao=()=>{const i=h('span',{className:'validar'},'!');i.setAttribute('role','img');i.setAttribute('aria-label','em validação');return i};
 const $tela=document.getElementById('tela'),$abas=document.getElementById('abas'),$titulo=document.getElementById('titulo');
 
 function mostrar(...filhos){
@@ -13,11 +18,13 @@ const ICONES={
   treinos:'M4 5h16M4 12h16M4 19h16',
   progresso:'M5 20v-7M12 20V5M19 20v-11',
   ajustes:'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
+  partituras:'M9 18a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0M9 18V5l11-2v13M20 16a3 2.4 0 1 1-6 0 3 2.4 0 0 1 6 0',
   cantores:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.8M17 14.5c2.4.6 4 2.6 4 5.5'
 };
 function abas(){
-  const lista=app.modo==='regente'?[['cantores','Cantores',telaCantores],['treinos','Treinos',telaTreinos],['ajustes','Ajustes',telaAjustes]]
-    :[['hoje','Hoje',telaHoje],['treinos','Treinos',telaTreinos],['progresso','Progresso',telaProgresso],['ajustes','Ajustes',telaAjustes]];
+  const lista=app.modo==='regente'?[['cantores','Coro',telaCantores],['treinos','Exercícios',telaTreinos],['partituras','Partituras',telaPartituras],['ajustes','Ajustes',telaAjustes]]
+    :[['hoje','Hoje',telaHoje],['treinos','Exercícios',telaTreinos],['progresso','Progresso',telaProgresso],['ajustes','Ajustes',telaAjustes]];
+  trocaDeVisao();
   $abas.replaceChildren(...lista.map(([id,nome,abrir])=>{
     const i=svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:ICONES[id]}));
     const b=h('button',{type:'button',onclick:()=>abrir()},i,h('span',{},nome));b.dataset.aba=id;return b;
@@ -27,6 +34,28 @@ function abas(){
 function marcarAba(id){
   app.aba=id;
   for(const b of $abas.children){const sim=b.dataset.aba===id;b.classList.toggle('ativa',sim);if(sim)$titulo.textContent=b.textContent}
+}
+
+// Chave no alto, só para o maestro: o app dele ou o app como um cantor vê.
+function trocaDeVisao(){
+  const chave=document.getElementById('visao'),maestro=app.modo==='regente'||app.simulando;
+  chave.hidden=!maestro;
+  if(!maestro)return chave.replaceChildren();
+  chave.replaceChildren(...[['Maestro',false,()=>voltarAoMaestro()],['Cantor',true,()=>verComoCantor()]].map(([nome,sim,abrir])=>{
+    const b=botao(nome,()=>{if(app.simulando!==sim)abrir()},app.simulando===sim?'marcado':'');b.setAttribute('aria-pressed',app.simulando===sim);return b;
+  }));
+}
+function verComoCantor(c){
+  app.modo='cantor';app.simulando=true;
+  app.cantor=c?{...c}:{id:'',nome:'Cantor novo',trilha:[]};app.treinos=c?[...c.treinos]:[];
+  abas();telaHoje();
+}
+function voltarAoMaestro(){app.modo='regente';app.simulando=false;app.cantor=null;app.treinos=[];abas();telaCantores()}
+function quemSimulo(){
+  if(!app.simulando)return null;
+  const s=h('select',{onchange:ev=>verComoCantor(listaDeCantores?.find(c=>c.id===ev.target.value))},
+    h('option',{value:''},'Cantor novo'),(listaDeCantores||[]).map(c=>h('option',{value:c.id},c.nome)));
+  s.value=app.cantor.id;s.ariaLabel='Ver como';return s;
 }
 
 const vozEscolhida=()=>guardado.ler('voz',app.cantor?.voz||null);
@@ -41,7 +70,7 @@ function escolherVoz(depois){
 function abrirExercicio(ex,nivel,extra){
   marcarAba(app.aba);
   if(app.modo==='cantor')guardado.gravar('nivel.'+ex.id,nivel);
-  rodar($tela,{ex,nivel,env:ambiente(),registrar:app.modo==='cantor'?app.registrar:null,dono:{cantorId:app.cantor?.id},...extra});
+  rodar($tela,{ex,nivel,env:ambiente(),registrar:app.modo==='cantor'&&!app.simulando?app.registrar:null,dono:{cantorId:app.cantor?.id},...extra});
 }
 
 // ---------- Trilha ----------
@@ -83,11 +112,11 @@ const DESENHOS={
 const desenho=id=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:DESENHOS[id]}));
 // Círculo colorido pelo grupo do exercício.
 const bola=(id,grupo)=>h('span',{className:'bola '+grupo},desenho(id));
-const atalho=(id,grupo,nome,abrir)=>{const b=h('button',{type:'button',className:'atalho',onclick:abrir},bola(id,grupo),h('span',{},nome));b.dataset.id=id;return b};
+const atalho=(id,grupo,nome,abrir,aviso)=>{const b=h('button',{type:'button',className:'atalho',onclick:abrir},bola(id,grupo),h('span',{},nome),aviso);b.dataset.id=id;return b};
 
 function telaHoje(){
   marcarAba('hoje');
-  const c=app.cantor,propria=blocosValidos(c.trilha),trilha=propria.length?propria:TRILHA_INICIAL;
+  const c=app.cantor,propria=blocosValidos(c.trilha),trilha=(propria.length?propria:TRILHA_INICIAL).filter(b=>liberado(b.ex));
   const semana=daSemana(app.treinos),feitosNaSemana=new Set(semana.map(t=>t.dia));
   const hoje=new Date(),segunda=(hoje.getDay()+6)%7;
   const bolinhas=h('div',{className:'semana'},['S','T','Q','Q','S','S','D'].map((l,i)=>{
@@ -101,10 +130,12 @@ function telaHoje(){
       seguinte:prox&&{nome:exercicio(prox.ex).nome,abrir:()=>seguir(lista,i+1)}});
   };
   mostrar(
-    !vozEscolhida()&&h('div',{className:'cartao'},h('p',{},h('b',{},'Sua voz')),escolherVoz(telaHoje)),
+    quemSimulo(),
+    !trilha.length&&aviso('Nenhum exercício liberado para este treino ainda.'),
+    trilha.length>0&&!vozEscolhida()&&h('div',{className:'cartao'},h('p',{},h('b',{},'Sua voz')),escolherVoz(telaHoje)),
     bolinhas,
     pendentes.length?botao('Começar',()=>seguir(pendentes,0),'principal')
-      :h('p',{className:'parabens'},'✓ Em dia'),
+      :trilha.length>0&&h('p',{className:'parabens'},'✓ Em dia'),
     trilha.map(b=>{
       const ex=exercicio(b.ex),s=situacao(b),vezes=b.vezes||3,feitas=Math.min(s.semana,vezes);
       const barra=h('i');barra.style.width=100*feitas/vezes+'%';
@@ -120,10 +151,27 @@ function telaHoje(){
 // ---------- Todos os treinos ----------
 function telaTreinos(){
   marcarAba('treinos');
+  const maestro=app.modo==='regente';
+  const grupos=CATEGORIAS.map(([id,nome])=>[id,nome,EXERCICIOS.filter(e=>e.cat===id&&visivel(e.id))]).filter(g=>g[2].length);
+  const faltam=EXERCICIOS.filter(e=>!liberado(e.id)).length;
   mostrar(
-    CATEGORIAS.map(([id,nome])=>[h('h2',{className:'grupo '+id},nome),
-      h('div',{className:'grade'},EXERCICIOS.filter(e=>e.cat===id).map(e=>atalho(e.id,id,e.nome,()=>telaExercicio(e))))]),
-    app.modo==='regente'&&aviso('Teste: nada fica registrado.'));
+    quemSimulo(),
+    maestro&&faltam>0&&h('p',{className:'legenda'},emValidacao(),`em validação: ${faltam} de ${EXERCICIOS.length}. O coro não vê.`),
+    grupos.map(([id,nome,lista])=>[h('h2',{className:'grupo '+id},nome),
+      h('div',{className:'grade'},lista.map(e=>atalho(e.id,id,e.nome,()=>telaExercicio(e),maestro&&!liberado(e.id)&&emValidacao())))]),
+    !grupos.length&&aviso('Nenhum exercício liberado ainda.'));
+}
+// Só o maestro: liberar para o coro, ou voltar para a validação.
+function liberacao(ex){
+  if(app.modo!=='regente')return null;
+  const sim=liberado(ex.id),erro=h('p',{className:'erro'});
+  const chave=h('input',{type:'checkbox',checked:sim,onchange:async()=>{
+    chave.disabled=true;erro.textContent='';
+    const nova=chave.checked?[...app.liberados,ex.id]:app.liberados.filter(x=>x!==ex.id);
+    try{await banco.liberar(nova);app.liberados=nova;guardarCopia();if(chave.isConnected)telaExercicio(ex)}
+    catch(e){console.error(e);chave.checked=sim;chave.disabled=false;erro.textContent='Não salvou. Confira a internet.'}
+  }});
+  return[h('label',{className:'liberar'},chave,'Liberado para o coro',!sim&&emValidacao()),erro];
 }
 function telaExercicio(ex){
   marcarAba('treinos');
@@ -140,8 +188,9 @@ function telaExercicio(ex){
   };
   desenhar();
   mostrar(
-    botao('‹ Treinos',telaTreinos,'link'),
+    botao('‹ Exercícios',telaTreinos,'link'),
     h('div',{className:'cabeca'},bola(ex.id,ex.cat),h('h2',{},ex.nome)),
+    liberacao(ex),
     (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Voz'),escolherVoz(()=>telaExercicio(ex))],
     h('h3',{},'Nível'),lista,qual,
     botao('Começar',()=>{acordar();abrirExercicio(ex,nivel,{aoSair:()=>telaExercicio(ex)})},'principal'));
@@ -151,7 +200,13 @@ function telaExercicio(ex){
 // ---------- Progresso ----------
 function telaProgresso(){
   marcarAba('progresso');
-  mostrar(relatorio(app.treinos,{meta:app.cantor.meta||4,nome:app.cantor.nome}));
+  mostrar(quemSimulo(),relatorio(app.treinos,{meta:app.cantor.meta||4,nome:app.cantor.nome}));
+}
+
+// ---------- Partituras (lugar reservado) ----------
+function telaPartituras(){
+  marcarAba('partituras');
+  mostrar(aviso('Em breve: o repertório, cada um estudando a sua voz. Por enquanto só você vê esta aba.'));
 }
 
 // ---------- Ajustes e ferramentas ----------
@@ -164,11 +219,12 @@ function telaAjustes(){
   desenharTimbres();
   const fone=h('input',{type:'checkbox',checked:guardado.ler('fone',false),onchange:ev=>guardado.gravar('fone',ev.target.checked)});
   mostrar(
+    quemSimulo(),
     h('div',{className:'grade'},atalho('afinador','ferramenta','Afinador',telaAfinador),atalho('teclado','ferramenta','Teclado',telaTeclado),atalho('metronomo','ferramenta','Metrônomo',telaMetronomo)),
     h('h3',{},'Voz'),escolherVoz(telaAjustes),
     h('h3',{},'Timbre'),timbre,
     h('label',{},fone,'Uso fone de ouvido'),
-    botao('Sair da conta',()=>app.sair(),'link'),
+    !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
     h('p',{className:'mute'},'Versão {{VERSAO}}'));
 }
 // Telas de dentro não repetem o nome da aba no alto.

@@ -148,7 +148,8 @@ function telaConfig(){
     h('h3',{},'Voz'),grupo(VOZES,vozAtual(),id=>{guardado.gravar('voz',id);telaConfig()},'vozes'),
     h('h3',{},'Canto'),h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     h('h3',{},'Timbre'),grupo(TIMBRES,timbreAtual(),id=>{guardado.gravar('timbre',id);telaConfig();tocar(()=>[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25)))},''),
-    h('h3',{},'Envio dos comentários'),envio());
+    h('h3',{},'Envio dos comentários'),envio(),
+    h('h3',{},'Em construção'),botao('Prévia do app completo ›',()=>location.href='previa/','largo centro-t'));
   scrollTo(0,0);
 }
 function envio(){
