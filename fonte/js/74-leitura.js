@@ -107,7 +107,7 @@ EXERCICIOS.push(
      const cfg=SOLFEJO[n],tom=tonalidade(sortear(cfg.tons),'M'),clave=voz.clave,mel=melodiaEscrita(tom,clave,cfg,voz.canta);
      const t=tonicaDe(tom,mel);
      return{tipo:'canto',enunciado:`Cante · ${tom.nome}`,tolerancia:40,encher:1.1,
-       visual:(atual,notas)=>pauta({notas:mel.map(x=>({n:x})),clave,tom,cores:Object.fromEntries(mel.map((_,i)=>[i,i<atual?(notas[i]?.certa?'var(--certo)':'var(--errado)'):i===atual?'var(--destaque)':null]))}),
+       visual:(atual,notas)=>pauta({notas:mel.map(x=>({n:x})),clave,tom,cores:Object.fromEntries(mel.map((_,i)=>[i,i<atual?(notas[i]?.certa?'var(--certo)':'var(--errado)'):i===atual?'var(--realce)':null]))}),
        // Primeiro a cadência, depois a primeira nota, para dar o ponto de partida.
        referencia:()=>depoisDaCadencia(t,'M',d=>{nota(midiDe(mel[0]),d,1,.36);return 1}),
        alvos:mel.map(x=>({f:frequencia(midiDe(x))})),item:tom.nome,

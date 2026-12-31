@@ -157,7 +157,7 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
     const s=melodiaDeSolfejo(),certas=[],lugar=h('div'),cheio=h('i'),dica=h('p',{className:'dica'}),erro=h('p',{className:'erro'});
     let i=0;
     const desenhar=()=>lugar.replaceChildren(pauta({notas:s.mel.map(n=>({n})),clave:s.v.clave,tom:s.tonal,
-      cores:Object.fromEntries(s.mel.map((_,k)=>[k,k<i?(notaVale(certas[k])?'var(--certo)':'var(--errado)'):k===i?'var(--destaque)':null]))}));
+      cores:Object.fromEntries(s.mel.map((_,k)=>[k,k<i?(notaVale(certas[k])?'var(--certo)':'var(--errado)'):k===i?'var(--realce)':null]))}));
     desenhar();
     const enche=suave(c,v=>cheio.style.width=v*100+'%');let recomecar=()=>{};
     const repetir=botao('▶  Repetir o tom e a 1ª nota',async()=>{

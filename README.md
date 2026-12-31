@@ -1,5 +1,7 @@
 # percepcao
 
+Coda (antes "Percepção"). O endereço, o repositório, as chaves `percepcao.*` e o projeto Firebase mantêm o nome antigo. Marca: sinal de coda (U+E048) da Finale Maestro; títulos em Maestro Text (OFL, `letras/OFL-maestro.txt`).
+
 App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar.py`, que gera `index.html` e `sw.js`. A cada publicação, suba `VERSAO` em `fonte/gerar.py`.
 
 - **Bancada de teste:** `gerar.py` gera também `bancada/index.html` (`fonte/teste/`, `fonte/teste.css`), aberta pela aba Testes do maestro, sem registrar nada. O app completo (`fonte/js/`) é a página principal.

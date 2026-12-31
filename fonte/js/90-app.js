@@ -95,7 +95,7 @@ async function conectar(){
 
   function entrar(mensagem){
     apagarCopia();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
-    $abas.hidden=true;$titulo.textContent='Percepção';
+    $abas.hidden=true;$titulo.textContent='{{NOME}}';
     const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');
     const ok=h('button',{type:'submit',className:'principal'},'Entrar');
@@ -110,7 +110,7 @@ async function conectar(){
         await inicio();
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
-    }},campo,erro,ok),
+    }},h('img',{src:'icone.png?v=2',alt:'',className:'marca'}),campo,erro,ok),
     botao('Sou o maestro',loginRegente,'link'));
   }
 
