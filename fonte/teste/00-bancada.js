@@ -73,16 +73,13 @@ function telaInicial(){
   desmontar();document.body.classList.remove('sub');$titulo.textContent='Teste';
   const m=notas();
   const grupos=[['melodia','Cantar'],['harmonia','Ouvir'],['ritmo','Ritmo'],['leitura','Ler']];
-  const vozes=h('div',{className:'linha-botoes vozes'},Object.entries(VOZES).map(([id,v])=>
-    botao(v.nome,()=>{guardado.gravar('voz',id);telaInicial()},v===vozAtual()?'marcado':'')));
   const copiar=botao('Copiar minhas respostas',async()=>{
     const t=resumo();
     try{await navigator.clipboard.writeText(t);copiar.textContent='Copiado. Cole na conversa.'}
     catch{area.value=t;area.hidden=false;area.select()}
   },'largo centro');
   const area=h('textarea',{hidden:true,rows:8,readOnly:true});
-  $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),vozes,
-    h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar canto em outra oitava'),
+  $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),
       ...BANCADA.filter(e=>e.cat===cat).map(e=>{
         const selos=e.variantes.map((_,i)=>{const v=m[e.id+'.'+i];return h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
@@ -92,12 +89,22 @@ function telaInicial(){
     copiar,area,h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado. O app anterior está guardado.'));
   scrollTo(0,0);
 }
+function telaConfig(){
+  desmontar();document.body.classList.add('sub');
+  const grupo=(lista,atual,escolher,classe)=>h('div',{className:'linha-botoes '+classe},Object.entries(lista).map(([id,x])=>botao(x.nome,()=>escolher(id),x===atual?'marcado':'')));
+  $tela.replaceChildren(botao('‹ Todos',telaInicial,'link'),h('h2',{},'Configurações'),
+    h('h3',{},'Voz'),grupo(VOZES,vozAtual(),id=>{guardado.gravar('voz',id);telaConfig()},'vozes'),
+    h('h3',{},'Canto'),h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
+    h('h3',{},'Timbre'),grupo(TIMBRES,timbreAtual(),id=>{guardado.gravar('timbre',id);telaConfig();tocar(()=>[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25)))},''));
+  scrollTo(0,0);
+}
 function resumo(){
   const m=notas(),linhas=[];
   for(const e of BANCADA){
     const partes=e.variantes.map((v,i)=>{const x=m[e.id+'.'+i];return x&&`${LETRA[i]} (${v.nome}) ${x==='sim'?'gostei':'não gostei'}`}).filter(Boolean);
-    const obs=m[e.id+'.obs'];
-    if(partes.length||obs)linhas.push(`${e.nome}: ${[...partes,obs].filter(Boolean).join('; ')}`);
+    e.variantes.forEach((v,i)=>{const x=m[e.id+'.'+i+'.obs'];if(x)partes.push(`${LETRA[i]} (${v.nome}) comentário: ${x}`)});
+    if(m[e.id+'.obs'])partes.push(`comentário sem opção: ${m[e.id+'.obs']}`);
+    if(partes.length)linhas.push(`${e.nome}: ${partes.join('; ')}`);
   }
   return linhas.length?linhas.join('\n'):'Nada marcado ainda.';
 }
@@ -115,9 +122,10 @@ function telaExercicio(e,i){
       botao(t,()=>{marcar(e.id+'.'+i,atual===val?null:val);desenharOpiniao()},atual===val?'marcado':'')));
   };
   desenharOpiniao();
-  const obs=h('input',{placeholder:'Ideia ou problema (opcional)',value:notas()[e.id+'.obs']||'',oninput:()=>marcar(e.id+'.obs',obs.value.trim())});
+  const obs=h('textarea',{rows:2,placeholder:`Ideia ou problema da opção ${LETRA[i]}`,value:notas()[e.id+'.'+i+'.obs']||'',oninput:()=>marcar(e.id+'.'+i+'.obs',obs.value.trim())});
+  const antigo=notas()[e.id+'.obs'];
   $tela.replaceChildren(botao('‹ Todos',telaInicial,'link'),h('div',{className:'cabeca'},bola(e),h('h2',{},e.nome)),seg,
-    v.dica&&h('p',{className:'mute centro'},v.dica)||'',area,h('div',{className:'avaliar'},h('h3',{},`Opção ${LETRA[i]}`),opiniao,obs));
+    v.dica&&h('p',{className:'mute centro'},v.dica)||'',area,h('div',{className:'avaliar'},h('h3',{},`Opção ${LETRA[i]}`),opiniao,obs,antigo?h('p',{className:'mute'},'Seu comentário anterior (vale para o exercício): '+antigo):''));
   scrollTo(0,0);
   montarExemplo(v,area);
 }

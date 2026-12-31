@@ -35,6 +35,25 @@ function detectarAltura(x,taxa){
   const a=d[t-1],b=d[t],c=d[t+1],curva=a-2*b+c;
   return{hz:t2/(curva?t+(a-c)/(2*curva):t),nivel,clareza};
 }
+// Separa a voz do ruído do ambiente. Primeiro calibrar() com o ambiente, antes de pedir para cantar;
+// depois ouvir() devolve a altura (MIDI) só quando há um som firme e mais forte que o ambiente.
+function filtroDeVoz(){
+  const amostras=[],ultimas=[];let piso=null;
+  return{
+    calibrar({nivel}){amostras.push(nivel);piso=mediana(amostras)},
+    ouvir({hz,nivel,clareza}){
+      if(piso==null)piso=nivel;else if(nivel<piso)piso=piso*.9+nivel*.1;
+      // O teto evita descartar a voz se o ambiente medido já era alto (ou se a pessoa começou a cantar cedo).
+      const forte=nivel>=Math.min(piso*2.2,.01);
+      ultimas.push(hz&&forte&&clareza>=.7&&hz>=75?midiDeHz(hz):null);if(ultimas.length>7)ultimas.shift();
+      const v=ultimas.filter(x=>x!=null),agora=ultimas.at(-1);
+      if(agora==null||v.length<6)return null;
+      // A voz fica em torno de uma nota (com vibrato); o ruído salta.
+      const meio=mediana(v),junto=v.filter(x=>Math.abs(x-meio-12*Math.round((x-meio)/12))<=.9).length;
+      return junto>=6?agora:null;
+    }
+  };
+}
 // Distância em cents até a frequência alvo, aceitando qualquer oitava (de −600 a +600).
 const desvioDe=(hz,alvo)=>{const c=1200*Math.log2(hz/alvo);return c-1200*Math.round(c/1200)};
 const midiDeHz=hz=>69+12*Math.log2(hz/440);

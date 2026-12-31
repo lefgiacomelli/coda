@@ -14,6 +14,8 @@ function tarefaDeCanto(){
   return{nome,alvo,m,referencia,tolerancia:razao?25:30,
     gabarito:()=>{if(razao){referencia();tom(alvo,0,2.4,.2)}else{nota(m,0,.9,.3);tom(alvo,1,1.4,.3)}}};
 }
+const CALIBRA=.6; // segundos medindo o ambiente antes de pedir a voz
+const NAO_OUVI='Não ouvi sua voz. Cante mais perto do microfone.';
 // Toca a referência com o microfone desligado (o iPhone abaixa o som enquanto ele está ligado) e só depois ouve.
 // visual.medir({m, t, parte, pontos, alvo}) a cada leitura.
 function cantarUma(c,tarefa,visual,fim){
@@ -33,11 +35,16 @@ function cantarUma(c,tarefa,visual,fim){
   }
   function ouvir(){
     const alvo=midiDeHz(tarefa.alvo),precisa=2,pontos=[];let voz=[],cantado=0,antes=0,silencio=0;
-    const desde=performance.now()/1000+.1;dica.textContent='Cante e segure';microfone.classList.add('ouvindo');
+    const filtro=filtroDeVoz(),desde=performance.now()/1000+.1,vale=desde+CALIBRA;let espera=0;dica.textContent='Silêncio…';
     relogio=c.cada(45,()=>{
       const t=performance.now()/1000;if(!mic||t<desde)return;
       const passo=antes?Math.min(t-antes,.15):0;antes=t;
-      const{hz}=mic.ler(),m=hz?midiDeHz(hz):null;
+      const leitura=mic.ler();
+      if(t<vale){filtro.calibrar(leitura);return}
+      if(!microfone.classList.contains('ouvindo')){microfone.classList.add('ouvindo');dica.textContent='Cante e segure'}
+      const m=filtro.ouvir(leitura);espera+=passo;
+      // Sem voz por muito tempo: para, sem dar nota.
+      if(espera>12){clearInterval(relogio);fecharMic();microfone.hidden=true;dica.textContent='';return c.fim(null,NAO_OUVI)}
       pontos.push({t,m});if(pontos.length>400)pontos.shift();
       if(m==null){
         silencio+=passo;
@@ -47,7 +54,7 @@ function cantarUma(c,tarefa,visual,fim){
       if(cantado<precisa)return;
       // Vale a média do trecho final; o ataque fica de fora.
       const trecho=voz.filter(p=>p.t>cantado*.4).map(p=>p.m),r=avaliarTrecho(trecho,tarefa.alvo);
-      if(r.firmeza<.5){voz=[];cantado=0;dica.textContent='Segure uma nota só';return}
+      if(r.firmeza<.65){voz=[];cantado=0;dica.textContent='Segure uma nota só';return}
       clearInterval(relogio);fecharMic();microfone.hidden=true;dica.textContent='';
       const cents=Math.round(r.cents),oit=oitavasDe(trecho,tarefa.alvo,r.cents);
       const afinado=Math.abs(cents)<=tarefa.tolerancia,certo=afinado&&(!oit||oitavaLivre());
@@ -136,12 +143,17 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
         await new Promise(ok=>setTimeout(ok,(s.referencia()+.15)*1000));if(!c.vivo())return;
         await abrirMic();if(!c.vivo())return fecharMic();
       }catch(e){console.error(e);erro.textContent=erroDoMic(e);b.disabled=false;return}
-      b.hidden=true;dica.textContent='Cante a nota destacada';
-      let voz=[],antes=0,desde=0,anterior=null;
+      b.hidden=true;
+      let voz=[],antes=0,desde=performance.now()/1000,anterior=null,mudo=0;const filtro=filtroDeVoz(),vale=desde+CALIBRA;dica.textContent='Silêncio…';
       const relogio=c.cada(45,()=>{
         const t=performance.now()/1000;if(!mic||t<desde)return;
         const passo=antes?Math.min(t-antes,.15):0;antes=t;
-        const{hz}=mic.ler(),m=hz?midiDeHz(hz):null;
+        const leitura=mic.ler();
+        if(t<vale){filtro.calibrar(leitura);return}
+        dica.textContent='Cante a nota destacada';
+        const m=filtro.ouvir(leitura),hz=m==null?null:frequencia(m);
+        mudo=m==null?mudo+passo:0;
+        if(mudo>8){clearInterval(relogio);fecharMic();dica.textContent='';return c.fim(null,NAO_OUVI)}
         // A nota seguinte só conta depois de a voz mudar ou parar.
         if(anterior!=null){if(m!=null&&Math.abs(desvioDe(hz,frequencia(anterior)))<=80&&t<desde+1)return;anterior=null}
         if(m==null)return;
@@ -188,12 +200,17 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
         await new Promise(ok=>setTimeout(ok,(s.referencia()+.15)*1000));if(!c.vivo())return;
         await abrirMic();if(!c.vivo())return fecharMic();
       }catch(e){console.error(e);erro.textContent=erroDoMic(e);b.disabled=false;return}
-      b.hidden=true;inicio=performance.now()/1000+2.4;
+      b.hidden=true;inicio=performance.now()/1000+2.4;const filtro=filtroDeVoz();
       c.quadro(()=>{
         if(certas)return false;
         const agora=performance.now()/1000-inicio;
-        dica.textContent=agora<0?String(Math.ceil(agora/-.8)):'Cante';
-        if(mic&&agora>=0){const{hz}=mic.ler();if(hz)pontos.push({t:agora,m:midiDeHz(hz)})}
+        dica.textContent=agora<0?'Silêncio… '+Math.ceil(agora/-.8):'Cante';
+        if(mic){
+          const leitura=mic.ler();
+          // A contagem serve para medir o ambiente.
+          if(agora<-.3){if(agora>-2)filtro.calibrar(leitura)}
+          else{const m=filtro.ouvir(leitura);if(m!=null&&agora>=0)pontos.push({t:agora,m})}
+        }
         desenhar(agora);
         if(agora<total+.3)return;
         fecharMic();dica.textContent='';
@@ -202,7 +219,8 @@ BANCADA.push({id:'solfejo',cat:'melodia',icone:'solfejo',nome:'Solfejo',junta:'c
           const v=pontos.filter(p=>p.t>i*dur+.4&&p.t<(i+1)*dur+.1).map(p=>p.m);
           if(v.length<5)return{afinada:false,oit:0};const a=avaliarTrecho(v,frequencia(m));return{afinada:Math.abs(a.cents)<=40&&a.firmeza>=.5,oit:oitavasDe(v,frequencia(m),a.cents)};
         });
-        desenhar();const[ok,texto,selo]=veredito(certas);c.fim(ok,texto,selo,botaoTocar(s.gabarito,'Ouvir a melodia'));
+        desenhar();if(pontos.length<8)return c.fim(null,NAO_OUVI);
+        const[ok,texto,selo]=veredito(certas);c.fim(ok,texto,selo,botaoTocar(s.gabarito,'Ouvir a melodia'));
       });
     };
     c.por(tela,dica,b,erro);c.depois(.05,()=>desenhar());

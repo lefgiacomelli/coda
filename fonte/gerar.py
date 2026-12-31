@@ -1,7 +1,7 @@
 """Gera index.html e sw.js a partir de fonte/. Uso: python3 fonte/gerar.py"""
 import pathlib
 NOME = 'Percepção'  # nome do app na tela e na Tela de Início; troque só aqui
-VERSAO = '11'  # suba a cada publicação (vai para a tela e para o cache)
+VERSAO = '12'  # suba a cada publicação (vai para a tela e para o cache)
 # True: a página é a bancada de teste (fonte/teste/). False: volta o app completo, que continua inteiro em fonte/js/.
 BANCADA = True
 raiz = pathlib.Path(__file__).parent

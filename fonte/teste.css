@@ -73,3 +73,4 @@ button.peca{min-width:0;padding:2px;display:grid;place-items:center}.peca .parti
 .roda span{position:absolute;left:0;right:0;top:46%;text-align:center;color:var(--mute)}
 .limpa .opcao{min-height:88px;font-size:19px;font-weight:700}.limpa .dupla{gap:10px;margin-bottom:22px}.limpa .monte{margin-bottom:14px}.limpa .quatro-c{margin-bottom:18px}.limpa>button.ouvir.grande{margin-bottom:22px}
 .limpa .monte span{width:32px}
+button.centro-t{text-align:center!important}
