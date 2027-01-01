@@ -5,6 +5,7 @@ App em https://lefgiacomelli.github.io/coda/ (antes "Percepção"). Só as chave
 App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar.py`, que gera `index.html` e `sw.js`. A cada publicação, suba `VERSAO` em `fonte/gerar.py`.
 
 - **Bancada de teste:** `gerar.py` gera também `bancada/index.html` (`fonte/teste/`, `fonte/teste.css`), aberta pela aba Testes do maestro, sem registrar nada. "Enviar gravações" manda arquivos de áudio ao Firestore em pedaços (formato em `fonte/teste/05-gravacoes.js`); áudio nunca entra no repositório. O app completo (`fonte/js/`) é a página principal.
+- **Coletas:** liga e desliga em `fonte/js/56-coleta.js`; `ferramentas/coletar.py` copia para fora do repositório e apaga do banco. As regras são genéricas e não precisam mudar.
 - **Validação:** o maestro vê todos os exercícios; os sem liberação levam um "!" e o cantor não os vê. A lista liberada fica em `codigos/_exercicios`.
 - **Regra de animação:** o que se move na tela anima a 60 quadros por segundo (`requestAnimationFrame`); só reduzir para 30 se pesar no iPhone.
 - `fonte/js/`: os arquivos entram na página em ordem de nome.

@@ -734,6 +734,14 @@ function sugerir(id,nome){
     ()=>enviarDoc('-app',textoDasSugestoes()));
 }
 
+// ---------- Coletas provisórias ----------
+// Ligar: pôr o tipo aqui (ex.: 'gravacao-passo': true) e chamar coletar() onde o dado nasce. Desligar: tirar daqui.
+// Não precisa de regra nova no Firebase. ferramentas/coletar.py copia o que chegou e apaga do banco.
+const COLETAS={};
+let enviarColeta=null;
+// dados: texto ou Uint8Array (áudio), até 900 mil bytes por envio; o resto vai em meta.
+function coletar(tipo,dados,meta={}){if(COLETAS[tipo])enviarColeta?.(tipo,dados,meta)}
+
 // ---------- Formas de responder ----------
 // Cada exercício devolve uma pergunta com um "tipo"; aqui está como cada tipo aparece e é corrigido.
 // api: responder(certo,{item,texto,cents}) uma única vez por pergunta.
@@ -1935,7 +1943,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 24'));
+    h('p',{className:'mute'},'Versão 25'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2189,6 +2197,11 @@ async function conectar(){
   const lerLiberados=async()=>(await F.getDoc(doc('codigos','_exercicios'))).data()?.liberados||[];
   const sair=()=>U.signOut(auth).then(()=>{apagarCopia();location.reload()});
   ligarSaida(sair);
+  // Coletas: só o cantor de verdade envia (o maestro simulando não). Sem internet, o Firestore envia depois.
+  enviarColeta=(tipo,dados,meta)=>{
+    if(app.modo!=='cantor'||app.simulando)return;
+    F.addDoc(col('coletas'),{tipo,cantor:app.cantor.id,dados:dados instanceof Uint8Array?F.Bytes.fromUint8Array(dados):dados,meta,quando:F.serverTimestamp()}).catch(e=>console.error(e));
+  };
 
   // Grava um treino. Sem internet, o Firestore guarda no aparelho e envia depois.
   function gravarTreino(cantorId,reg){

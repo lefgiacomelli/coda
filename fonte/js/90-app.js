@@ -82,6 +82,11 @@ async function conectar(){
   const lerLiberados=async()=>(await F.getDoc(doc('codigos','_exercicios'))).data()?.liberados||[];
   const sair=()=>U.signOut(auth).then(()=>{apagarCopia();location.reload()});
   ligarSaida(sair);
+  // Coletas: só o cantor de verdade envia (o maestro simulando não). Sem internet, o Firestore envia depois.
+  enviarColeta=(tipo,dados,meta)=>{
+    if(app.modo!=='cantor'||app.simulando)return;
+    F.addDoc(col('coletas'),{tipo,cantor:app.cantor.id,dados:dados instanceof Uint8Array?F.Bytes.fromUint8Array(dados):dados,meta,quando:F.serverTimestamp()}).catch(e=>console.error(e));
+  };
 
   // Grava um treino. Sem internet, o Firestore guarda no aparelho e envia depois.
   function gravarTreino(cantorId,reg){
