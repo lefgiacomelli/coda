@@ -272,3 +272,55 @@ BANCADA.push({id:'erro',cat:'harmonia',icone:'erro',nome:'Ache o erro',junta:'um
     desenhar({});c.por(ouvir,lugar,agora);
   }}
 ]});
+
+// ---------- Direção: a segunda nota subiu ou desceu? ----------
+// Uma volta de oito pares, dos saltos largos ao meio tom. Nunca há nota repetida.
+ICONE.direcao='M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4';
+const SALTOS_DIRECAO=[[7,9,12],[7],[5],[3,4],[2],[2],[1],[1]];
+let exemploVisto=false;
+function paresDeDirecao(){
+  const v=vozAtual();let antes=null,dirs=[];
+  return SALTOS_DIRECAO.map(saltos=>{
+    const n=sortear(saltos);
+    let d=sortear([1,-1]);if(dirs.length>1&&dirs.at(-1)===d&&dirs.at(-2)===d)d=-d;dirs.push(d);
+    let a,min=d>0?v.lo:v.lo+n,max=d>0?v.hi-n:v.hi;
+    do a=min+rnd(max-min+1);while(a===antes);antes=a;
+    return{a,b:a+d*n,d};
+  });
+}
+const tocarPar=p=>{nota(p.a,0,.8,.36);nota(p.b,.9,1.1,.36)};
+const seta=d=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:d>0?'M12 20V4M5 11l7-7 7 7':'M12 4v16M5 13l7 7 7-7'}));
+function botoesDeDirecao(aoEscolher){
+  const bs=[1,-1].map(d=>{
+    const b=h('button',{type:'button',className:'direcao',onclick:()=>aoEscolher?.(d,bs)},seta(d),h('b',{},d>0?'Subiu':'Desceu'));
+    b.dataset.d=d;return b;
+  });
+  return{el:h('div',{className:'direcoes'},bs),bs};
+}
+BANCADA.push({id:'direcao',cat:'harmonia',icone:'direcao',nome:'Subiu ou desceu?',junta:'duas notas · direção',variantes:[
+  {nome:'Setas',dica:'Duas notas. A segunda subiu ou desceu?',montar(c){
+    const pares=paresDeDirecao(),resultados=[];
+    const exemplo=()=>{
+      const p={a:60,b:67,d:1},{el,bs}=botoesDeDirecao();bs[0].classList.add('certa');bs.forEach(b=>b.disabled=true);
+      c.el.replaceChildren(h('p',{className:'rotulo-ex'},'Exemplo resolvido'),botaoTocar(()=>tocarPar(p),'Ouvir o exemplo','ouvir grande'),el,
+        h('p',{className:'centro'},'A segunda nota é mais aguda: subiu.'),botao('Começar',()=>{exemploVisto=true;rodada(0)},'principal'));
+    };
+    const rodada=i=>{
+      const p=pares[i];let respondida=false;
+      const ouvir=botaoTocar(()=>tocarPar(p),'Ouvir de novo','ouvir grande'),depois=h('div',{});
+      const pontos=h('div',{className:'passos','aria-label':`Par ${i+1} de ${pares.length}`},pares.map((_,k)=>h('i',{className:k<i?(resultados[k]?'bom':'ruim'):k===i?'agora':''})));
+      const{el}=botoesDeDirecao((d,bs)=>{
+        if(respondida)return;respondida=true;
+        const ok=d===p.d;resultados.push(ok);
+        bs.forEach(b=>{b.disabled=true;if(+b.dataset.d===p.d)b.classList.add('certa');else if(+b.dataset.d===d)b.classList.add('errada')});
+        pontos.children[i].className=ok?'bom':'ruim';
+        const ultima=i===pares.length-1,texto=`${ok?'Certo':'Não'}: ${p.d>0?'subiu':'desceu'}.`;
+        if(ultima){c.fim(null,`${texto} Você acertou ${resultados.filter(Boolean).length} de ${pares.length}.`);return}
+        depois.append(h('p',{className:'veredito '+(ok?'bom':'ruim'),role:'status'},(ok?'✓ ':'✗ ')+texto),botao('Próximo',()=>rodada(i+1),'principal'));
+      });
+      c.el.replaceChildren(pontos,ouvir,el,depois);
+      tocar(()=>tocarPar(p));
+    };
+    exemploVisto?rodada(0):exemplo();
+  }}
+]});
