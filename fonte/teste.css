@@ -75,7 +75,7 @@ button.centro-t{text-align:center!important}
   .palco.deitado>.sair-deitado{left:max(10px,env(safe-area-inset-top))}
 }
 .palco.deitado .partitura{min-height:0;margin:0}.palco.deitado .partitura svg{max-height:104px}.palco.deitado .luzes{margin:4px 0}.palco.deitado .teclado.grande{height:160px;margin:0 0 4px}
-.direcoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
 button.direcao{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:170px;margin:0;font-size:21px}
 button.direcao svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 button.direcao:disabled{opacity:.35}button.direcao.certa,button.direcao.errada{opacity:1}
@@ -84,3 +84,5 @@ button.direcao:disabled{opacity:.35}button.direcao.certa,button.direcao.errada{o
 .rotulo-ex{text-align:center;font-weight:700;margin:0 0 10px}
 .veredito{text-align:center;font-weight:700;font-size:19px}.veredito.bom{color:var(--certo)}.veredito.ruim{color:var(--errado)}
 .palco>button.principal{width:100%}
+button.passo{min-height:130px;margin:0;font-size:21px}button.passo:disabled{opacity:.35}button.passo.certa,button.passo.errada{opacity:1}
+.duas button.ouvir{margin:0;min-height:88px;font-weight:700}
