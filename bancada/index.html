@@ -1730,14 +1730,17 @@ function telaInicial(){
     catch{area.value=t;area.hidden=false;area.select()}
   },'largo centro');
   const area=h('textarea',{hidden:true,rows:8,readOnly:true});
-  $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),
-    ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),
-      ...BANCADA.filter(e=>e.cat===cat).map(e=>{
-        const selos=e.variantes.map((x,i)=>{const v=m[e.id+'.'+i];return !x.fora&&h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
-        return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
-          h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
-      })]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 22 · nada aqui fica registrado.'));
+  const linha=e=>{
+    const selos=e.variantes.map((x,i)=>{const v=m[e.id+'.'+i];return !x.fora&&h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
+    return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
+      h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
+  };
+  // Os que aguardam validação (proximo:true) ficam juntos no alto, na ordem em que entraram, e saem das categorias.
+  const proximos=BANCADA.filter(e=>e.proximo);
+  $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),
+    ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
+    ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 23 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
@@ -2384,7 +2387,7 @@ function paresDeDirecao(){
 }
 const seta=d=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:d>0?'M12 20V4M5 11l7-7 7 7':'M12 4v16M5 13l7 7 7-7'}));
 const opcoesDeDirecao=()=>[1,-1].map(d=>[d,[seta(d),h('b',{},d>0?'Subiu':'Desceu')]]);
-BANCADA.push({id:'direcao',cat:'harmonia',icone:'direcao',nome:'Subiu ou desceu?',junta:'duas notas · direção',variantes:[
+BANCADA.push({proximo:true,id:'direcao',cat:'harmonia',icone:'direcao',nome:'Subiu ou desceu?',junta:'duas notas · direção',variantes:[
   {nome:'Setas',dica:'Duas notas. A segunda subiu ou desceu?',montar(c){
     const{el,bs}=botoesDeResposta(opcoesDeDirecao(),'direcao');bs[0].classList.add('certa');bs.forEach(b=>b.disabled=true);
     voltaDePares(c,{chave:'direcao',pares:paresDeDirecao(),opcoes:opcoesDeDirecao,classe:'direcao',texto:p=>p.r>0?'subiu':'desceu',
@@ -2400,7 +2403,7 @@ function paresDePasso(){
 }
 const NOME_PASSO={1:'meio tom',2:'um tom'};
 const opcoesDePasso=()=>[1,2].map(n=>[n,h('b',{},n===1?'Meio tom':'Um tom')]);
-BANCADA.push({id:'passo',cat:'harmonia',icone:'passo',nome:'Meio tom ou um tom?',junta:'notas vizinhas · distância',variantes:[
+BANCADA.push({proximo:true,id:'passo',cat:'harmonia',icone:'passo',nome:'Meio tom ou um tom?',junta:'notas vizinhas · distância',variantes:[
   {nome:'Dois botões',dica:'Duas notas vizinhas. A distância é de meio tom ou de um tom?',montar(c){
     voltaDePares(c,{chave:'passo',pares:paresDePasso(),opcoes:opcoesDePasso,classe:'passo',texto:p=>`${NOME_PASSO[p.r]}, ${p.b>p.a?'subindo':'descendo'}`,
       exemplo:[h('div',{className:'duas'},[1,2].map(n=>botaoTocar(()=>tocarPar({a:64,b:64+n}),n===1?'Meio tom':'Um tom'))),

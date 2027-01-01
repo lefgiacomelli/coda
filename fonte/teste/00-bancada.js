@@ -105,13 +105,16 @@ function telaInicial(){
     catch{area.value=t;area.hidden=false;area.select()}
   },'largo centro');
   const area=h('textarea',{hidden:true,rows:8,readOnly:true});
-  $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente A, B e C e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),
-    ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),
-      ...BANCADA.filter(e=>e.cat===cat).map(e=>{
-        const selos=e.variantes.map((x,i)=>{const v=m[e.id+'.'+i];return !x.fora&&h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
-        return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
-          h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
-      })]),
+  const linha=e=>{
+    const selos=e.variantes.map((x,i)=>{const v=m[e.id+'.'+i];return !x.fora&&h('i',{className:v==='sim'?'sim':v==='nao'?'nao':''},LETRA[i])});
+    return h('button',{type:'button',className:'linha-ex',onclick:()=>telaExercicio(e,0)},bola(e),
+      h('span',{className:'meio'},h('b',{},e.nome),h('small',{},e.junta)),h('span',{className:'selos'},selos));
+  };
+  // Os que aguardam validação (proximo:true) ficam juntos no alto, na ordem em que entraram, e saem das categorias.
+  const proximos=BANCADA.filter(e=>e.proximo);
+  $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),
+    ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
+    ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
     copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado.'));
   scrollTo(0,0);
 }

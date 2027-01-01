@@ -329,7 +329,7 @@ function paresDeDirecao(){
 }
 const seta=d=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:d>0?'M12 20V4M5 11l7-7 7 7':'M12 4v16M5 13l7 7 7-7'}));
 const opcoesDeDirecao=()=>[1,-1].map(d=>[d,[seta(d),h('b',{},d>0?'Subiu':'Desceu')]]);
-BANCADA.push({id:'direcao',cat:'harmonia',icone:'direcao',nome:'Subiu ou desceu?',junta:'duas notas · direção',variantes:[
+BANCADA.push({proximo:true,id:'direcao',cat:'harmonia',icone:'direcao',nome:'Subiu ou desceu?',junta:'duas notas · direção',variantes:[
   {nome:'Setas',dica:'Duas notas. A segunda subiu ou desceu?',montar(c){
     const{el,bs}=botoesDeResposta(opcoesDeDirecao(),'direcao');bs[0].classList.add('certa');bs.forEach(b=>b.disabled=true);
     voltaDePares(c,{chave:'direcao',pares:paresDeDirecao(),opcoes:opcoesDeDirecao,classe:'direcao',texto:p=>p.r>0?'subiu':'desceu',
@@ -345,7 +345,7 @@ function paresDePasso(){
 }
 const NOME_PASSO={1:'meio tom',2:'um tom'};
 const opcoesDePasso=()=>[1,2].map(n=>[n,h('b',{},n===1?'Meio tom':'Um tom')]);
-BANCADA.push({id:'passo',cat:'harmonia',icone:'passo',nome:'Meio tom ou um tom?',junta:'notas vizinhas · distância',variantes:[
+BANCADA.push({proximo:true,id:'passo',cat:'harmonia',icone:'passo',nome:'Meio tom ou um tom?',junta:'notas vizinhas · distância',variantes:[
   {nome:'Dois botões',dica:'Duas notas vizinhas. A distância é de meio tom ou de um tom?',montar(c){
     voltaDePares(c,{chave:'passo',pares:paresDePasso(),opcoes:opcoesDePasso,classe:'passo',texto:p=>`${NOME_PASSO[p.r]}, ${p.b>p.a?'subindo':'descendo'}`,
       exemplo:[h('div',{className:'duas'},[1,2].map(n=>botaoTocar(()=>tocarPar({a:64,b:64+n}),n===1?'Meio tom':'Um tom'))),

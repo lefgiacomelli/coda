@@ -1935,7 +1935,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 22'));
+    h('p',{className:'mute'},'Versão 23'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
