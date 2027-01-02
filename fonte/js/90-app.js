@@ -8,9 +8,16 @@ const FIREBASE={
 };
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 const DIAS_DE_HISTORICO=90;
-// Quatro números, a pedido do maestro: curto para digitar, e por isso fácil de adivinhar por tentativa.
-const novoCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e4).padStart(4,'0');
-const codigoAtual=c=>/^\d{4}$/.test(c.codigo);
+// Dois códigos. O que o cantor digita é um convite de quatro números: vale 2 dias e uma vez só.
+// Por trás dele há uma chave longa, guardada em cantores/{id}.codigo, que mantém o aparelho conectado.
+// As regras do banco não mudaram, então validade e uso único são conferidos pelo app.
+const LETRAS='abcdefghjkmnpqrstuvwxyz23456789';
+const novaChave=()=>Array.from(crypto.getRandomValues(new Uint32Array(24)),n=>LETRAS[n%LETRAS.length]).join('');
+const ehChave=c=>/^[a-z2-9]{24}$/.test(c);
+const novoNumero=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e4).padStart(4,'0');
+const PRAZO=2*24*60*60*1000;
+// O uso de um convite fica anotado como um "treino" que não aparece em relatório.
+const marcaDe=convite=>'_convite:'+convite;
 const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 // ---------- Cópia local ----------
@@ -42,7 +49,7 @@ function recuperarRascunho(){
 let ligarSaida,ligarBanco;
 const saidaPronta=new Promise(ok=>ligarSaida=ok),bancoPronto=new Promise(ok=>ligarBanco=ok);
 const sairDaConta=()=>saidaPronta.then(sair=>sair());
-const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','trocarCodigo','remover','liberar'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
+const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','convidar','desconectar','remover','liberar'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
 
 function abrirDaCopia(c){
   app.sair=sairDaConta;app.liberados=c.liberados||[];
@@ -75,8 +82,10 @@ async function conectar(){
   const db=F.initializeFirestore(firebase,{localCache:F.persistentLocalCache()});
   if(FIREBASE.emulador){U.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8080)}
   const doc=(...c)=>F.doc(db,...c),col=(...c)=>F.collection(db,...c);
-  const lerTreinos=async id=>(await F.getDocs(F.query(col('cantores',id,'treinos'),F.where('dia','>=',diaAntes(DIAS_DE_HISTORICO))))).docs
-    .map(d=>lerRegistro(d.data({serverTimestamps:'estimate'}))).sort(porQuando);
+  const treinosCrus=async id=>(await F.getDocs(F.query(col('cantores',id,'treinos'),F.where('dia','>=',diaAntes(DIAS_DE_HISTORICO))))).docs
+    .map(d=>d.data({serverTimestamps:'estimate'}));
+  const limparTreinos=crus=>crus.filter(t=>!t.ex.startsWith('_')).map(lerRegistro).sort(porQuando);
+  const lerTreinos=async id=>limparTreinos(await treinosCrus(id));
   // A lista do que já foi validado fica em codigos/_exercicios: as regras já deixam quem entrou ler e só o maestro
   // gravar, e um código digitado nunca tem "_".
   const lerLiberados=async()=>(await F.getDoc(doc('codigos','_exercicios'))).data()?.liberados||[];
@@ -109,9 +118,18 @@ async function conectar(){
       ok.disabled=true;erro.textContent='';
       try{
         const {user}=auth.currentUser?{user:auth.currentUser}:await U.signInAnonymously(auth);
-        const c=await F.getDoc(doc('codigos',codigo));
+        const c=await F.getDocFromServer(doc('codigos',codigo));
         if(!c.exists()){erro.textContent='Código não encontrado.';return}
-        await F.setDoc(doc('sessoes',user.uid),{codigo,cantorId:c.data().cantorId});
+        const{cantorId,chave,id,expira}=c.data();
+        if(!chave){erro.textContent='Esse código não vale mais. Peça um novo ao regente.';return}
+        if(Date.now()>expira){erro.textContent='Esse código venceu. Peça um novo ao regente.';return}
+        const sessao=doc('sessoes',user.uid);
+        await F.setDoc(sessao,{codigo:chave,cantorId});
+        const lugar=col('cantores',cantorId,'treinos');
+        if(!(await F.getDocsFromServer(F.query(lugar,F.where('ex','==',marcaDe(id))))).empty){
+          await F.deleteDoc(sessao);erro.textContent='Esse código já foi usado. Peça um novo ao regente.';return;
+        }
+        await F.addDoc(lugar,{ex:marcaDe(id),dia:diaDe(new Date()),acertos:0,total:1,quando:F.serverTimestamp()});
         await inicio();
       }catch(e){console.error(e);erro.textContent='Não deu certo. Confira a internet e tente de novo.'}
       finally{ok.disabled=false}
@@ -170,8 +188,10 @@ async function conectar(){
     }catch(e){if(naTela)return console.error(e);return falhouAqui(e,inicioRegente)}
     app.sair=sair;if(!app.simulando)app.modo='regente';
     try{app.liberados=await lerLiberados()}catch(e){console.error(e)}
-    // Um código curto pode repetir: sorteia até achar um que ninguém usa.
-    const codigoLivre=async()=>{let c;do c=novoCodigo();while((await F.getDoc(doc('codigos',c))).exists());return c};
+    // Um número de quatro algarismos pode repetir: sorteia até achar um que ninguém usa.
+    const numeroLivre=async()=>{let c;do c=novoNumero();while((await F.getDoc(doc('codigos',c))).exists());return c};
+    // Todos os convites guardados, por cantor.
+    const convites=async()=>(await F.getDocs(col('codigos'))).docs.filter(d=>d.data().chave).map(d=>({...d.data(),numero:d.id}));
     let listando=null;
     banco={
       liberar:ids=>F.setDoc(doc('codigos','_exercicios'),{liberados:ids}),
@@ -179,29 +199,48 @@ async function conectar(){
       listar(){
         return listando||=(async()=>{
           const cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({...d.data(),id:d.id}));
-          // Códigos do formato antigo (letras) são trocados por um de quatro números.
-          if(navigator.onLine)for(const c of cantores.filter(c=>!codigoAtual(c))){
-            try{await banco.trocarCodigo(c)}catch(e){console.error(e)}
+          // Códigos fixos do formato antigo deixam de valer.
+          if(navigator.onLine)for(const c of cantores.filter(c=>!ehChave(c.codigo))){
+            try{await banco.desconectar(c)}catch(e){console.error(e)}
           }
-          await Promise.all(cantores.map(async c=>c.treinos=await lerTreinos(c.id)));
+          const guardados=await convites();
+          await Promise.all(cantores.map(async c=>{
+            const crus=await treinosCrus(c.id);c.treinos=limparTreinos(crus);c.convite=null;
+            // Convite usado ou vencido sai do banco.
+            for(const v of guardados.filter(v=>v.cantorId===c.id)){
+              if(Date.now()>v.expira||crus.some(t=>t.ex===marcaDe(v.id)))await F.deleteDoc(doc('codigos',v.numero)).catch(e=>console.error(e));
+              else c.convite={numero:v.numero,expira:v.expira};
+            }
+          }));
           return cantores;
         })().finally(()=>listando=null);
       },
       async criar(nome){
-        const ref=F.doc(col('cantores')),codigo=await codigoLivre(),lote=F.writeBatch(db);
+        const ref=F.doc(col('cantores')),codigo=novaChave(),lote=F.writeBatch(db);
         lote.set(ref,{nome,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
         await lote.commit();return{id:ref.id,nome,codigo,treinos:[]};
       },
+      // Gera um convite novo; o anterior do mesmo cantor deixa de valer.
+      async convidar(c){
+        const velhos=(await convites()).filter(v=>v.cantorId===c.id),numero=await numeroLivre(),expira=Date.now()+PRAZO,lote=F.writeBatch(db);
+        velhos.forEach(v=>lote.delete(doc('codigos',v.numero)));
+        lote.set(doc('codigos',numero),{cantorId:c.id,chave:c.codigo,id:novaChave(),expira});
+        await lote.commit();return c.convite={numero,expira};
+      },
       salvar:(id,dados)=>F.updateDoc(doc('cantores',id),dados),
-      async trocarCodigo(c){
-        const codigo=await codigoLivre(),lote=F.writeBatch(db);
-        lote.delete(doc('codigos',c.codigo));lote.set(doc('codigos',codigo),{cantorId:c.id});lote.update(doc('cantores',c.id),{codigo});
-        await lote.commit();c.codigo=codigo;
+      // Troca a chave longa: os aparelhos do cantor saem e os convites pendentes caem.
+      async desconectar(c){
+        const velhos=(await convites()).filter(v=>v.cantorId===c.id),codigo=novaChave(),lote=F.writeBatch(db);
+        velhos.forEach(v=>lote.delete(doc('codigos',v.numero)));
+        if(c.codigo)lote.delete(doc('codigos',c.codigo));
+        lote.set(doc('codigos',codigo),{cantorId:c.id});lote.update(doc('cantores',c.id),{codigo});
+        await lote.commit();c.codigo=codigo;c.convite=null;
       },
       async remover(c){
         const ts=(await F.getDocs(col('cantores',c.id,'treinos'))).docs;
         for(let i=0;i<ts.length;i+=400){const l=F.writeBatch(db);ts.slice(i,i+400).forEach(t=>l.delete(t.ref));await l.commit()}
-        const l=F.writeBatch(db);l.delete(doc('codigos',c.codigo));l.delete(doc('cantores',c.id));await l.commit();
+        const l=F.writeBatch(db);(await convites()).filter(v=>v.cantorId===c.id).forEach(v=>l.delete(doc('codigos',v.numero)));
+        l.delete(doc('codigos',c.codigo));l.delete(doc('cantores',c.id));await l.commit();
       }
     };
     ligarBanco(banco);

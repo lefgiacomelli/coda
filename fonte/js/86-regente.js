@@ -1,5 +1,5 @@
 // ---------- Regente ----------
-// "banco" vem da entrada: listar(), ler(id), criar(nome), salvar(id,dados), trocarCodigo(c), remover(c), liberar(ids).
+// "banco" vem da entrada: listar(), ler(id), criar(nome), salvar(id,dados), convidar(c), desconectar(c), remover(c), liberar(ids).
 let banco=null,listaDeCantores=null; // guardada para não reler o banco a cada volta
 const falhouAqui=(e,voltar)=>{console.error(e);mostrar(h('p',{className:'erro'},'Não deu certo. Confira a internet e tente de novo.'),botao('Tentar de novo',voltar,'principal'))};
 
@@ -80,27 +80,54 @@ function editorDeTrilha(c){
     salvar,salvo];
 }
 
+// O código é um convite: quatro números, vale 2 dias e uma vez só. Gerar já copia a mensagem.
+const mensagemDoConvite=numero=>['Oi! Este é o app de treino do coro.','',
+  '1. Abra este link no Safari:',location.origin+location.pathname,'',
+  '2. Ponha o app na Tela de Início, como a página ensina, e abra pelo ícone.','',
+  '3. Entre com o código abaixo. Ele vale por 2 dias e só funciona uma vez.',numero].join('\n');
+// O Safari só deixa copiar no próprio toque; por isso o texto vai como promessa.
+function copiarDepois(texto){
+  if(window.ClipboardItem&&navigator.clipboard?.write)
+    return navigator.clipboard.write([new ClipboardItem({'text/plain':texto.then(t=>new Blob([t],{type:'text/plain'}))})]);
+  return texto.then(t=>navigator.clipboard.writeText(t));
+}
+
 function contaDoCantor(c){
-  const trocar=async()=>{
-    if(!confirm('Gerar outro código? O atual deixa de funcionar.'))return;
-    try{await banco.trocarCodigo(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
+  const desconectar=async()=>{
+    if(!confirm(`Desconectar os aparelhos de ${c.nome}? Vai ser preciso um código novo.`))return;
+    try{await banco.desconectar(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
   };
   const remover=async()=>{
     if(!confirm(`Remover ${c.nome} e todo o histórico? Não dá para desfazer.`))return;
     try{await banco.remover(c);listaDeCantores=null;telaCantores()}catch(e){falhouAqui(e,telaCantores)}
   };
-  // Convite pronto para o WhatsApp. O código fica sozinho na linha, para copiar fácil.
-  const convite=['Oi! Este é o app de treino do coro.','',
-    '1. Abra este link no Safari:',location.origin+location.pathname,'',
-    '2. Ponha o app na Tela de Início, como a página ensina, e abra pelo ícone.','',
-    '3. Entre com o seu código:',c.codigo].join('\n');
-  const reserva=h('textarea',{hidden:true,rows:10,readOnly:true});
-  const copia=(rotulo,texto,classe)=>{const b=botao(rotulo,async()=>{
-    try{await navigator.clipboard.writeText(texto);b.textContent='Copiado';setTimeout(()=>b.textContent=rotulo,2000)}
-    catch{reserva.value=texto;reserva.hidden=false;reserva.select()}
-  },classe);return b};
-  return[h('h3',{},'Código de entrada'),
-    h('p',{className:'codigo'},c.codigo),
-    copia('Copiar convite',convite,'principal'),copia('Copiar só o código',c.codigo,'largo'),reserva,
-    botao('Gerar novo código',trocar,'largo'),botao('Remover cantor',remover,'link')];
+  const caixa=h('div',{});
+  const desenhar=(aviso2,reserva)=>{
+    const v=c.convite&&Date.now()<c.convite.expira?c.convite:null;
+    const copiar=(rotulo,texto,classe)=>{const b=botao(rotulo,async()=>{
+      try{await navigator.clipboard.writeText(texto);b.textContent='Copiado';setTimeout(()=>b.textContent=rotulo,2000)}
+      catch{desenhar(null,texto)}
+    },classe);return b};
+    const gerar=botao(v?'Gerar outro código':'Gerar código',async()=>{
+      gerar.disabled=true;gerar.textContent='Gerando…';
+      const convite=banco.convidar(c),texto=convite.then(x=>mensagemDoConvite(x.numero));
+      const copiado=copiarDepois(texto).then(()=>true,()=>false);
+      try{await convite}catch(e){console.error(e);return desenhar('Não deu para gerar. Confira a internet.')}
+      if(await copiado)desenhar('Mensagem copiada. É só colar no WhatsApp.');
+      else desenhar('Código gerado. Toque em "Copiar a mensagem".');
+    },v?'largo':'principal');
+    const area=reserva&&h('textarea',{rows:10,readOnly:true,value:reserva});
+    caixa.replaceChildren(...[
+      v&&h('p',{className:'codigo'},v.numero),
+      v&&h('p',{className:'mute'},`Vale uma vez, até ${new Date(v.expira).toLocaleString('pt-BR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}.`),
+      !v&&h('p',{className:'mute'},'Nenhum código esperando uso.'),
+      aviso2&&h('p',{role:'status'},aviso2),
+      v&&copiar('Copiar a mensagem',mensagemDoConvite(v.numero),'principal'),
+      v&&copiar('Copiar só o código',v.numero,'largo'),
+      area,gerar].filter(Boolean));
+    area?.select();
+  };
+  desenhar();
+  return[h('h3',{},'Código de entrada'),caixa,
+    botao('Desconectar os aparelhos',desconectar,'link'),botao('Remover cantor',remover,'link')];
 }
