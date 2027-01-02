@@ -2077,7 +2077,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 30'));
+    h('p',{className:'mute'},'Versão 31'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2242,8 +2242,19 @@ function contaDoCantor(c){
     if(!confirm(`Remover ${c.nome} e todo o histórico? Não dá para desfazer.`))return;
     try{await banco.remover(c);listaDeCantores=null;telaCantores()}catch(e){falhouAqui(e,telaCantores)}
   };
+  // Convite pronto para o WhatsApp. O código entre crases aparece lá como código.
+  const convite=['Oi! Este é o app de treino do coro.','',
+    '1. Abra este link no Safari:',location.origin+location.pathname,'',
+    '2. Ponha o app na Tela de Início, como a página ensina, e abra pelo ícone.','',
+    '3. Entre com o seu código:','`'+c.codigo+'`'].join('\n');
+  const reserva=h('textarea',{hidden:true,rows:10,readOnly:true});
+  const copia=(rotulo,texto,classe)=>{const b=botao(rotulo,async()=>{
+    try{await navigator.clipboard.writeText(texto);b.textContent='Copiado';setTimeout(()=>b.textContent=rotulo,2000)}
+    catch{reserva.value=texto;reserva.hidden=false;reserva.select()}
+  },classe);return b};
   return[h('h3',{},'Código de entrada'),
     h('p',{className:'codigo'},c.codigo),
+    copia('Copiar convite',convite,'principal'),copia('Copiar só o código',c.codigo,'largo'),reserva,
     botao('Gerar novo código',trocar,'largo'),botao('Remover cantor',remover,'link')];
 }
 
@@ -2279,7 +2290,7 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=30`);if(!r.ok)throw 0;texto=await r.text()}
+  try{const r=await fetch(`repertorio/${peca.id}.svg?v=31`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
