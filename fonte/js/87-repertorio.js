@@ -89,7 +89,8 @@ function notasDaPartitura(svgEl){
     if(n.liga&&antes&&Math.abs(antes.t+antes.d-n.t)<1e-3)antes.d+=n.d;
     else sons.push(aberto[n.voz+n.midi]={voz:n.voz,t:n.t,d:n.d,midi:n.midi});
   }
-  return{notas,sons,fim:Math.max(...notas.map(n=>n.t+n.d)),bpm:notas[0].bpm};
+  const silabas=[...svgEl.querySelectorAll('g.s[data-v]')].map(g=>({v:g.dataset.v,t:+g.dataset.t,x:g.dataset.x,h:!!g.dataset.h}));
+  return{notas,sons,silabas,fim:Math.max(...notas.map(n=>n.t+n.d)),bpm:notas[0].bpm};
 }
 
 async function telaPeca(peca){
@@ -102,6 +103,9 @@ async function telaPeca(peca){
   // Quais vozes a peça tem. "melodia" (uníssono, antífona) é de todos: vale sempre como a própria voz.
   const presentes=new Set([...partitura.querySelectorAll('g.n')].map(g=>g.dataset.v)),coro=Object.keys(NAIPES).filter(v=>presentes.has(v));
   let voz=coro.includes(vozEscolhida())?vozEscolhida():coro[0]||'melodia',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
+  // A voz que canta a letra está em experiência: só o maestro a vê; o coro ouve o som de sempre.
+  const maestro=app.modo==='regente'&&!app.simulando;
+  let comVoz=maestro&&guardado.ler('rep.som','')==='voz',cantor=null;
   let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
   const realce=h('i',{className:'realce'}),cursor=h('i',{className:'cursor'}),
@@ -117,10 +121,11 @@ async function telaPeca(peca){
   const naipes=h('div',{className:'grupo-botoes'}),modo=botao('',()=>{
     const ids=Object.keys(OUVIR);ouvir=ids[(ids.indexOf(ouvir)+1)%ids.length];guardado.gravar('rep.ouvir',ouvir);desenharControles();recomecar()});
   const velocidade=botao('',()=>{const v=[60,75,90,100,115];ritmo=v[(v.indexOf(ritmo)+1)%v.length];guardado.gravar('rep.ritmo',ritmo);desenharControles();recomecar()});
+  const somVoz=botao('Voz',()=>{const ia=!!tocando;pausar();comVoz=!comVoz;guardado.gravar('rep.som',comVoz?'voz':'');desenharControles();if(ia)comecar()});
   const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),
     botao('⏮',()=>{const ia=!!tocando;pausar();irPara(0);if(ia)comecar()}),tocar,
     botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>ehMinha(s.voz)&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)}),
-    atalhos,naipes,coro.length>1&&modo,velocidade);
+    atalhos,naipes,coro.length>1&&modo,velocidade,maestro&&somVoz);
   if(coro.length<2){ouvir='juntas';naipes.hidden=true}
   const tela=h('div',{className:'estudo'},barra,rolo,h('p',{className:'deitar mute'},'Deite o celular para ver mais música.'));
 
@@ -130,6 +135,7 @@ async function telaPeca(peca){
       b.setAttribute('aria-label',VOZES[id].nome);b.setAttribute('aria-pressed',id===voz);return b;
     }));
     modo.textContent=OUVIR[ouvir];velocidade.textContent=ritmo+'%';
+    somVoz.className=comVoz?'marcado':'';somVoz.setAttribute('aria-pressed',comVoz);
   }
   const ehMinha=v=>v===voz||v==='melodia';
   const segPorTempo=()=>60/(dados.bpm*ritmo/100);
@@ -169,8 +175,25 @@ async function telaPeca(peca){
     acordar();parar();
     if(inicio>=dados.fim-1e-3)inicio=0;
     const de=inicio,s=segPorTempo();
-    const fila=dados.sons.filter(n=>n.t+n.d>de+1e-3&&!(ouvir==='so'&&!ehMinha(n.voz))&&!(ouvir==='sem'&&ehMinha(n.voz)));
-    const t0=contexto().currentTime+.06;
+    const audivel=v=>!(ouvir==='so'&&!ehMinha(v))&&!(ouvir==='sem'&&ehMinha(v));
+    let t0;
+    const andar=()=>{
+      if(!tocando||!tela.isConnected)return;
+      const t=de+Math.max(0,contexto().currentTime-t0)/s;
+      if(t>=dados.fim){pausar();return irPara(0)}
+      irPara(t);tocando.quadro=requestAnimationFrame(andar);
+    };
+    const botaoTocando=(texto,rotulo)=>{tocar.textContent=texto;tocar.setAttribute('aria-label',rotulo)};
+    if(comVoz&&dados.silabas.length){
+      cantor||=criarCantor(dados.notas,dados.silabas,dados.bpm,()=>{pausar();comVoz=false;desenharControles();somVoz.textContent='Voz falhou'});
+      const volumes={};
+      for(const v of presentes)if(audivel(v))volumes[v]=ehMinha(v)?1:ouvir==='juntas'?.4:.55;
+      tocando={};botaoTocando('…','Preparando a voz; toque para cancelar');
+      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');andar()},()=>tela.isConnected);
+      return;
+    }
+    t0=contexto().currentTime+.06;
+    const fila=dados.sons.filter(n=>n.t+n.d>de+1e-3&&audivel(n.voz));
     // As notas entram aos poucos, só as do próximo segundo e meio: agendar a peça inteira de uma vez
     // cria milhares de nós de áudio e trava o celular.
     let i=0;
@@ -187,22 +210,16 @@ async function telaPeca(peca){
     alimentar();
     // saindo da tela (outra aba) o mostrar() já calou o som; o relógio precisa parar junto
     const relogio=setInterval(()=>tela.isConnected?alimentar():clearInterval(relogio),200);
-    tocando={relogio};tocar.textContent='❚❚';tocar.setAttribute('aria-label','Pausar');
-    const quadro=()=>{
-      if(!tocando||!tela.isConnected)return;
-      const t=de+Math.max(0,contexto().currentTime-t0)/s;
-      if(t>=dados.fim){pausar();return irPara(0)}
-      irPara(t);tocando.quadro=requestAnimationFrame(quadro);
-    };
-    quadro();
+    tocando={relogio};botaoTocando('❚❚','Pausar');
+    andar();
   }
   function pausar(){
-    if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio)}
+    if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio);tocando.voz?.parar()}
     tocando=null;inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
   }
   function recomecar(){if(tocando){pausar();comecar()}}
   const ajustar=()=>{if(!tela.isConnected)return fim();medir()};
-  function fim(){pausar();removeEventListener('resize',ajustar)}
+  function fim(){pausar();cantor?.fechar();cantor=null;removeEventListener('resize',ajustar)}
   // Tocar na partitura leva o começo para a nota mais próxima.
   folha.addEventListener('click',ev=>{
     const x=ev.clientX-folha.getBoundingClientRect().left;

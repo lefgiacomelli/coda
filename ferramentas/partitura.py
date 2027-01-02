@@ -113,14 +113,29 @@ MARCAS = r'''
      ((staff-symbol-interface engraver grob source)
       (ly:grob-set-property! grob 'output-attributes
         (list (cons 'class "pauta") (cons 'data-v (ly:context-id context))))))))
+%% a sílaba leva a voz que a canta, o texto e se a palavra continua: o app canta a letra com isso
 #(define (Silaba_estudo_engraver context)
-   (make-engraver
-    (acknowledgers
-     ((lyric-syllable-interface engraver grob source)
-      (ly:grob-set-property! grob 'output-attributes
-        (list (cons 'class "s")
-              (cons 'data-t (number->string
-                             (exact->inexact (* 4 (ly:moment-main (ly:context-current-moment context))))))))))))
+   (let ((silabas '()) (hifen #f))
+     (make-engraver
+      (listeners ((hyphen-event engraver event) (set! hifen #t)))
+      (acknowledgers
+       ((lyric-syllable-interface engraver grob source)
+        (set! silabas (cons grob silabas))))
+      ((stop-translation-timestep engraver)
+       (let ((voz (ly:context-property context 'associatedVoiceContext #f))
+             (t (number->string (exact->inexact (* 4 (ly:moment-main (ly:context-current-moment context)))))))
+         (for-each
+          (lambda (grob)
+            (let ((texto (ly:event-property (event-cause grob) 'text)))
+              (ly:grob-set-property! grob 'output-attributes
+                (append
+                 (list (cons 'class "s") (cons 'data-t t)
+                       (cons 'data-v (if (ly:context? voz) (ly:context-id voz) ""))
+                       (cons 'data-x (if (string? texto) texto (markup->string texto))))
+                 (if hifen (list (cons 'data-h "1")) '())))))
+          silabas)
+         (set! silabas '())
+         (set! hifen #f))))))
 \paper {
   page-breaking = #ly:one-line-auto-height-breaking
   top-margin = 2\mm bottom-margin = 2\mm left-margin = 2\mm right-margin = 2\mm
