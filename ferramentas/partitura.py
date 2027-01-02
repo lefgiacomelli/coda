@@ -157,24 +157,40 @@ MARCAS = r'''
 }
 '''
 
-def gerar_svg(sistema, canto, partes=''):
+def gerar_svg(sistema, canto, partes='', passadas=1):
     """Devolve o SVG de estudo de um canto do sistema e a lista de avisos."""
     sistema = pathlib.Path(sistema).resolve()
     sys.path.insert(0, str(sistema / 'gerador'))
     import gerar
     meta = gerar.ler_meta(canto)
-    ly = gerar.montar_ly(meta, 'coro-quatro-pautas', None, None, None, avulsa=False,  # o modelo é trocado abaixo
-                         sem_titulo=True, quebras=False, estilo='finale')
-    linhas = ly.rstrip('\n').split('\n')
-    fonte = gerar.ly_path(meta['pasta'] / meta.get('fonte', 'musica.ily'))
-    i = linhas.index(f'\\include "{fonte}"')   # ANTES entra antes do conteúdo; DEPOIS e MARCAS, antes do modelo
-    antes, conteudo = '\n'.join(linhas[:i]), '\n'.join(linhas[i:-1])
-    modelo = f'\\include "{gerar.ly_path(pathlib.Path(__file__).parent / "estudo.ily")}"'
     pasta = sistema / 'saida' / canto
     pasta.mkdir(parents=True, exist_ok=True)
     arq = pasta / 'estudo.ly'
-    arq.write_text('\n'.join([antes, ANTES, conteudo, DEPOIS, MARCAS, modelo, '']), encoding='utf-8')
-    mensagens = gerar.rodar_lilypond(arq, ['svg'])
+
+    def montar(espacamento=None):
+        ly = gerar.montar_ly(meta, 'coro-quatro-pautas', None, None, None, avulsa=False,  # o modelo é trocado abaixo
+                             sem_titulo=True, quebras=False, estilo='finale', espacamento=espacamento)
+        linhas = ly.rstrip('\n').split('\n')
+        fonte = gerar.ly_path(meta['pasta'] / meta.get('fonte', 'musica.ily'))
+        i = linhas.index(f'\\include "{fonte}"')   # ANTES entra antes do conteúdo; DEPOIS e MARCAS, antes do modelo
+        antes, conteudo = '\n'.join(linhas[:i]), '\n'.join(linhas[i:-1])
+        modelo = f'\\include "{gerar.ly_path(pathlib.Path(__file__).parent / "estudo.ily")}"'
+        arq.write_text('\n'.join([antes, ANTES, conteudo, DEPOIS, MARCAS, modelo, '']), encoding='utf-8')
+        return gerar.rodar_lilypond(arq, ['svg'])
+
+    # Experimental (passadas=2, desligado): o espaçamento do repertório em duas passadas (gerador/espacamento.py)
+    # corrige o vão depois da barra, mas em linha única aperta as sílabas ("verumcor"): falta dar a largura natural.
+    # O princípio:
+    # a primeira anota as colunas; a segunda as põe onde o modelo do Finale manda.
+    config = None
+    if passadas == 2:
+        from espacamento import ler_despejo, posicoes_finale, scheme_posicoes
+        despejo = arq.with_suffix('.colunas.txt')
+        despejo.unlink(missing_ok=True)
+        montar(['espacamentoPassada = 1', f'espacamentoArquivo = "{gerar.ly_path(despejo)}"'])
+        config = ['espacamentoPassada = 2',
+                  f'espacamentoPosicoes = {scheme_posicoes(posicoes_finale(ler_despejo(despejo)))}']
+    mensagens = montar(config)
     achadas = re.search(r'PARTES ([^;\n]*);', mensagens)
     partes = partes or (achadas.group(1) if achadas else '')
     svg = arq.with_suffix('.svg').read_text(encoding='utf-8')
