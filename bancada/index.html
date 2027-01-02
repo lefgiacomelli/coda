@@ -184,7 +184,7 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .musica svg text{font-family:"EB Garamond",Georgia,serif}
 .musica .n.outra{opacity:.5}
 .musica .realce{position:absolute;left:0;right:0;background:var(--faixa);border-radius:8px}
-.musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none}
+.musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none;will-change:transform}
 .deitar{display:none;text-align:center;margin:8px 0}
 @media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}
 .exercicio{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
@@ -1928,7 +1928,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 39 · nada aqui fica registrado.'));
+    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 40 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
