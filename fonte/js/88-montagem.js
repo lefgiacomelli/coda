@@ -50,7 +50,7 @@ function lerVoz(compassos,medidas){
     if(texto==='-')return eventos;
     for(const ficha of texto.match(/<[a-g][^>]*>\S*|\S+/g)){
       if(ficha.startsWith('s*')){t+=emQuartos(ficha.slice(2));continue}
-      const m=ficha.match(/^(<[^>]+>|(?:[a-g](?:isis|eses|is|es)?[',]*)|r|R|s)(\\breve|\\longa|\d+)?(\.*)(\*\d+(?:\/\d+)?)?(x?)(.*)$/);
+      const m=ficha.match(/^(<[^>]+>|(?:[a-g](?:isis|eses|is|es)?(?:'+|,+)?)|r|R|s)(\\breve|\\longa|\d+)?(\.*)(\*\d+(?:\/\d+)?)?(x?)(.*)$/);
       if(!m)throw new Error('ficha: '+ficha);
       const[,alvo,base,pontos,escala,semHaste,resto]=m;
       if(alvo==='R'){eventos.push({tipo:'R',t,d:comp.d});t+=comp.d;continue}
@@ -161,7 +161,7 @@ function meiDoTrecho(peca,vozes,trecho,silabas,anotar){
               medidas[a.forquilha.m].soltos.push(`<hairpin form="${a.forquilha.form}" staff="${n}" startid="#${a.forquilha.id}" endid="#${primeira}" place="above"/>`);a.forquilha=null;
             }
             if(x[0]==='\\')soltos.push(`<dynam staff="${n}" startid="#${primeira}" place="above">${xml(x.slice(1))}</dynam>`);
-            if(x===',')soltos.push(`<breath startid="#${primeira}" place="above"/>`);
+            if(x===','||x==='\\breathe')soltos.push(`<breath startid="#${primeira}" place="above"/>`);
             if(x==='-fermata')soltos.push(`<fermata startid="#${primeira}"/>`);
           }
         }

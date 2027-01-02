@@ -134,9 +134,8 @@ function deXsampa(texto){
 }
 
 // ---------- A voz que canta a letra ----------
-// O sintetizador (voz.js: vogais por fonte e filtro, consoantes sobre elas, sem gravação) roda fora da tela,
+// O sintetizador (voz.js: vogais por filtro sobre harmônicos, consoantes por números, sem gravação) roda fora da tela,
 // trecho a trecho, cada voz separada. O som começa quando os primeiros segundos estão prontos.
-const TIMBRE_DA_VOZ={soprano:'f5',contralto:'f4',tenor:'m1',baixo:'m8',melodia:'f4'};
 
 // Divide o que uma voz canta em trechos curtos, cortando nas pausas e no fim das frases.
 function trechosDaVoz(notas,silabas,voz,lingua,seg){
@@ -194,7 +193,7 @@ function criarCantor(notas,silabas,bpm,aoFalhar){
     trabalhador.onerror=e=>{console.error(e.message);aoFalhar()};
     trabalhador.onmessage=({data:{id,y,erro}})=>{
       if(erro){console.error(erro);return aoFalhar()}
-      const buffer=contexto().createBuffer(1,y.length,48000);buffer.getChannelData(0).set(y);
+      const buffer=contexto().createBuffer(1,y.length,44100);buffer.getChannelData(0).set(y);
       prontos.set(id,buffer);sessao?.chegou(id);
     };
   }
@@ -230,7 +229,7 @@ function criarCantor(notas,silabas,bpm,aoFalhar){
       if(t0===null)comecarSePronto();else soar(x);
     }};
     if(!trabalhador)ligar();
-    trabalhador.postMessage(lista.filter(x=>!prontos.has(x.id)).map(x=>({id:x.id,voz:TIMBRE_DA_VOZ[x.voz],silabas:x.silabas,semente:x.semente})));
+    trabalhador.postMessage(lista.filter(x=>!prontos.has(x.id)).map(x=>({id:x.id,voz:x.voz,silabas:x.silabas,semente:x.semente})));
     const esta=sessao;
     queueMicrotask(()=>{if(viva&&sessao===esta&&naTela())comecarSePronto()});
     return{parar(){viva=false;if(sessao===esta){sessao=null;trabalhador?.postMessage([])}}};
