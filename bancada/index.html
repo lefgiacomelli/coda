@@ -194,10 +194,11 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .grupo-botoes{display:flex;gap:4px;margin-left:auto}
 .grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-.musica{position:relative;display:flex;align-items:center;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
+.musica{position:relative;display:flex;align-items:center;height:100%;width:max-content;padding-right:40vw;cursor:pointer;will-change:transform}
 .musica>svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
 .musica svg text{font-family:"EB Garamond",Georgia,serif}
-.musica .n.outra{opacity:.5}
+/* Opacidade no traço e no preenchimento, não no grupo: opacidade de grupo vira uma camada por nota e a rolagem engasga. */
+.musica .n.outra{fill-opacity:.5;stroke-opacity:.5}
 .musica>svg.montada{overflow:visible;fill:currentColor}.musica>svg.montada path,.musica>svg.montada polygon,.musica>svg.montada ellipse,.musica>svg.montada rect,.musica>svg.montada polyline{stroke:currentColor}
 .musica .realce{position:absolute;left:0;right:0;background:var(--faixa);border-radius:8px}
 .musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none;will-change:transform}

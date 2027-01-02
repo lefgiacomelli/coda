@@ -174,15 +174,17 @@ async function telaPeca(peca){
     }
     const p=caixa(partitura);
     cursor.style.top=p.top-base.top+'px';cursor.style.height=p.height+'px';
-    irPara(faixa);
+    // Tocando e a tela mudou de tamanho: a animação é refeita com as medidas novas.
+    if(camera)animarCamera(camera.anims[0].currentTime);else irPara(faixa);
   }
   function xDe(t){
     let i=pontos.findIndex(p=>p[0]>t);if(i<0)return pontos[pontos.length-1][1];if(i===0)return pontos[0][1];
     const[a,xa]=pontos[i-1],[b,xb]=pontos[i];return xa+(xb-xa)*(t-a)/(b-a);
   }
   // Rolagem enquanto toca. O cursor anda com as notas, cujo espaçamento na pauta é irregular; a partitura
-  // segue a média de 1,5 s antes e depois, para correr em velocidade quase constante. Ela é deslocada com
-  // "transform", que aceita fração de pixel: o scrollLeft anda em pixels inteiros e treme quando é lento.
+  // segue a média de 2,5 s antes e depois, para correr em velocidade quase constante. As duas viram uma
+  // animação de "transform" montada de uma vez: quem a move é o compositor do aparelho, quadro a quadro,
+  // sem o programa redesenhar nada, por mais longa que seja a peça. O relógio do áudio só corrige o passo.
   function area(t){
     const n=pontos.length-1,[t0,x0]=pontos[0],[tn,xn]=pontos[n];
     if(t<=t0)return x0*(t-t0);
@@ -191,26 +193,49 @@ async function telaPeca(peca){
     return areas[i]+(pontos[i][1]+xDe(t))/2*(t-pontos[i][0]);
   }
   const xSuave=t=>{const m=2.5/segPorTempo();return(area(t+m)-area(t-m))/(2*m)};
-  const rolagemPara=x=>Math.max(0,Math.min(folha.offsetWidth-rolo.clientWidth,x-rolo.clientWidth*.3));
-  function ligarCamera(t){
-    const pos=rolo.scrollLeft,resto=pos-rolagemPara(xSuave(t));
+  const limiteDaRolagem=()=>({fim:folha.offsetWidth-rolo.clientWidth,recuo:rolo.clientWidth*.3});
+  const rolagemPara=(x,l=limiteDaRolagem())=>Math.max(0,Math.min(l.fim,x-l.recuo));
+  // Posição da partitura no momento t; "resto" é a distância de onde a pessoa estava, que some aos poucos.
+  const posicao=(t,l)=>rolagemPara(xSuave(t),l)+camera.resto*Math.exp(-Math.max(0,t-camera.de)*camera.s/.3);
+  function ligarCamera(de,s){
+    const pos=rolo.scrollLeft,resto=pos-rolagemPara(xSuave(de));
     // Se a pessoa estava perto, desliza até o lugar certo; se tinha rolado para longe, vai direto.
-    camera={pos,resto:Math.abs(resto)<rolo.clientWidth*.3?resto:0,desde:performance.now()};
-    folha.style.willChange='transform';rolo.style.overflowX='hidden';
-    folha.style.transform=`translate3d(${-pos}px,0,0)`;rolo.scrollLeft=0;
+    camera={de,s,resto:Math.abs(resto)<rolo.clientWidth*.3?resto:0,anims:[],acerto:0};
+    rolo.style.overflowX='hidden';rolo.scrollLeft=0;
+    animarCamera(0);
+  }
+  function animarCamera(ms){
+    const{de,s}=camera,l=limiteDaRolagem(),dur=(dados.fim-de)*s;
+    // Um quadro-chave a cada décimo de segundo, mais um em cada nota, onde o cursor muda de velocidade.
+    const momentos=[];for(let x=de;x<dados.fim;x+=.1/s)momentos.push(x);
+    momentos.push(...pontos.map(p=>p[0]).filter(x=>x>de&&x<dados.fim),dados.fim);
+    momentos.sort((a,b)=>a-b);
+    const quadros=f=>momentos.map(x=>({offset:Math.min(1,(x-de)*s/dur),transform:f(x)}));
+    camera.anims.forEach(a=>a.cancel());
+    camera.anims=[folha.animate(quadros(x=>`translate3d(${-posicao(x,l)}px,0,0)`),{duration:dur*1000,fill:'both'}),
+      cursor.animate(quadros(x=>`translate3d(${xDe(x)}px,0,0)`),{duration:dur*1000,fill:'both'})];
+    camera.anims.forEach(a=>a.currentTime=ms);
+  }
+  // Mantém a animação junto do áudio: diferença pequena se tira mudando de leve a velocidade.
+  function acertarCamera(ms,agora){
+    const[a]=camera.anims,falta=ms-a.currentTime;
+    if(Math.abs(falta)>150)return camera.anims.forEach(x=>x.currentTime=ms);
+    if(agora-camera.acerto<500)return;
+    camera.acerto=agora;
+    const passo=Math.abs(falta)<12?1:1+Math.max(-.05,Math.min(.05,falta/1000));
+    if(passo!==a.playbackRate)camera.anims.forEach(x=>x.updatePlaybackRate(passo));
   }
   function desligarCamera(){
     if(!camera)return;
-    folha.style.transform=folha.style.willChange=rolo.style.overflowX='';
-    rolo.scrollLeft=camera.pos;camera=null;
+    const pos=posicao(faixa);
+    cursor.style.transform=`translateX(${xDe(faixa)}px)`;
+    camera.anims.forEach(a=>a.cancel());camera=null;
+    rolo.style.overflowX='';rolo.scrollLeft=pos;
   }
   function irPara(t,rolar=true){
     faixa=t;if(!tocando)inicio=t;
     const x=xDe(t);cursor.style.transform=`translateX(${x}px)`;
-    if(camera){
-      camera.pos=rolagemPara(xSuave(t))+camera.resto*Math.exp(-(performance.now()-camera.desde)/300);
-      folha.style.transform=`translate3d(${-camera.pos}px,0,0)`;
-    }else if(rolar)rolo.scrollLeft=rolagemPara(x);
+    if(rolar&&!camera)rolo.scrollLeft=rolagemPara(x);
   }
   function comecar(){
     acordar();parar();
@@ -228,7 +253,9 @@ async function telaPeca(peca){
       antes=agora;
       const t=de+Math.max(0,passado)/s;
       if(t>=dados.fim){pausar();return irPara(0)}
-      irPara(t);tocando.quadro=requestAnimationFrame(andar);
+      // Nada se escreve na tela aqui: a animação anda sozinha.
+      faixa=t;acertarCamera(passado*1000,agora);
+      tocando.quadro=requestAnimationFrame(andar);
     };
     const botaoTocando=(texto,rotulo)=>{tocar.textContent=texto;tocar.setAttribute('aria-label',rotulo)};
     if(comVoz&&dados.silabas.length){
@@ -236,7 +263,7 @@ async function telaPeca(peca){
       const volumes={};
       for(const v of presentes)if(audivel(v))volumes[v]=ehMinha(v)?1:ouvir==='juntas'?.4:.55;
       tocando={};botaoTocando('…','Preparando a voz; toque para cancelar');
-      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');ligarCamera(de);andar()},()=>tela.isConnected);
+      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');ligarCamera(de,s);andar()},()=>tela.isConnected);
       return;
     }
     t0=contexto().currentTime+.06;
@@ -258,7 +285,7 @@ async function telaPeca(peca){
     // saindo da tela (outra aba) o mostrar() já calou o som; o relógio precisa parar junto
     const relogio=setInterval(()=>tela.isConnected?alimentar():clearInterval(relogio),200);
     tocando={relogio};botaoTocando('❚❚','Pausar');
-    ligarCamera(de);andar();
+    ligarCamera(de,s);andar();
   }
   function pausar(){
     if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio);tocando.voz?.parar()}
