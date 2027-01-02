@@ -6,7 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{{NOME}}">
-<meta name="theme-color" content="#fbf8f2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1a1716" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#1a1716">
+<script>/* antes de pintar a primeira tela, para não piscar */try{document.documentElement.dataset.tema=JSON.parse(localStorage.getItem('percepcao.tema'))||'escuro'}catch{document.documentElement.dataset.tema='escuro'}</script>
 <meta name="robots" content="noindex">
 <style>
 {{CSS}}</style></head>

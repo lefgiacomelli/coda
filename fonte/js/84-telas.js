@@ -33,7 +33,7 @@ function abas(){
   $abas.hidden=false;
 }
 function marcarAba(id){
-  app.aba=id;
+  app.aba=id;pintar(id==='repertorio'?'repertorio':'app');
   for(const b of $abas.children){const sim=b.dataset.aba===id;b.classList.toggle('ativa',sim);if(sim)$titulo.textContent=b.textContent}
 }
 
@@ -214,10 +214,15 @@ function telaAjustes(){
     guardado.gravar('timbre',id);desenharTimbres();acordar();parar();[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25));
   },timbreAtual()===t?'marcado':'')));
   desenharTimbres();
+  const temas=h('div',{});
+  const desenharTemas=()=>temas.replaceChildren(...[['Tema do app','tema','app',['escuro','claro']],['Tema do repertório','tema.repertorio','repertorio',['claro','escuro']]].flatMap(([titulo,chave,parte,opcoes])=>[
+    h('h3',{},titulo),h('div',{className:'linha-botoes'},opcoes.map(t=>botao(t==='escuro'?'Escuro':'Claro',()=>{guardado.gravar(chave,t);pintar();desenharTemas()},temaDe(parte)===t?'marcado':'')))]));
+  desenharTemas();
   const fone=h('input',{type:'checkbox',checked:guardado.ler('fone',false),onchange:ev=>guardado.gravar('fone',ev.target.checked)});
   mostrar(
     quemSimulo(),
     h('div',{className:'grade'},atalho('afinador','ferramenta','Afinador',telaAfinador),atalho('teclado','ferramenta','Teclado',telaTeclado),atalho('metronomo','ferramenta','Metrônomo',telaMetronomo)),
+    temas,
     h('h3',{},'Voz'),escolherVoz(telaAjustes),
     h('h3',{},'Timbre'),timbre,
     h('label',{},fone,'Uso fone de ouvido'),

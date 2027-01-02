@@ -18,6 +18,14 @@ const guardado={
   apagar(chave){try{localStorage.removeItem('percepcao.'+chave)}catch{}}
 };
 
+// ---------- Tema ----------
+// Duas escolhas independentes: o app (de início escuro) e a aba Repertório (de início clara).
+const temaDe=parte=>parte==='repertorio'?guardado.ler('tema.repertorio','claro'):guardado.ler('tema','escuro');
+function pintar(parte='app'){
+  const tema=temaDe(parte);document.documentElement.dataset.tema=tema;
+  document.querySelector('meta[name=theme-color]').content=tema==='escuro'?'#1a1716':'#fbf8f2';
+}
+
 // ---------- Datas ----------
 const diaDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const diaAntes=(n,hoje=new Date())=>{const d=new Date(hoje);d.setDate(d.getDate()-n);return diaDe(d)};

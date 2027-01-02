@@ -5,8 +5,9 @@
 
 @font-face{font-family:"Maestro Text";font-style:normal;font-weight:400;font-display:swap;src:url(letras/finalemaestrotext-regular.woff2) format('woff2')}
 @font-face{font-family:"Maestro Text";font-style:normal;font-weight:700;font-display:swap;src:url(letras/finalemaestrotext-bold.woff2) format('woff2')}
-:root{color-scheme:light dark;--ritmo:var(--ink);--melodia:var(--ink);--harmonia:var(--ink);--leitura:var(--ink);--ferramenta:var(--ink);--bg:#fbf8f2;--ink:#2a2322;--mute:#6b605d;--faixa:#f1ece4;--linha:#e0d8ce;--destaque:#2a2322;--realce:#9a8a86;--sobre:#fbf8f2;--certo:#1d7a42;--errado:#b4232c;--bom-bg:#e3f1e4;--ruim-bg:#f8e5e3;--f:"Source Sans",system-ui,sans-serif;--d:"Maestro Text","Libre Baskerville",Baskerville,Georgia,serif}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1716;--ink:#efe9e0;--mute:#a89e99;--faixa:#27221f;--linha:#3c3532;--destaque:#efe9e0;--realce:#8d7f7b;--sobre:#1a1716;--certo:#66d18f;--errado:#ff8a8f;--bom-bg:#12301f;--ruim-bg:#3a1a1d}}
+:root{color-scheme:light;--ritmo:var(--ink);--melodia:var(--ink);--harmonia:var(--ink);--leitura:var(--ink);--ferramenta:var(--ink);--bg:#fbf8f2;--ink:#2a2322;--mute:#6b605d;--faixa:#f1ece4;--linha:#e0d8ce;--destaque:#2a2322;--realce:#9a8a86;--sobre:#fbf8f2;--certo:#1d7a42;--errado:#b4232c;--bom-bg:#e3f1e4;--ruim-bg:#f8e5e3;--f:"Source Sans",system-ui,sans-serif;--d:"Maestro Text","Libre Baskerville",Baskerville,Georgia,serif}
+/* O tema é escolhido no app (Ajustes), não segue o do iPhone. */
+:root[data-tema=escuro]{color-scheme:dark;--bg:#1a1716;--ink:#efe9e0;--mute:#a89e99;--faixa:#27221f;--linha:#3c3532;--destaque:#efe9e0;--realce:#8d7f7b;--sobre:#1a1716;--certo:#66d18f;--errado:#ff8a8f;--bom-bg:#12301f;--ruim-bg:#3a1a1d}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--f);-webkit-text-size-adjust:100%}

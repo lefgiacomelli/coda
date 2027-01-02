@@ -6,7 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Coda">
-<meta name="theme-color" content="#fbf8f2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1a1716" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#1a1716">
+<script>/* antes de pintar a primeira tela, para não piscar */try{document.documentElement.dataset.tema=JSON.parse(localStorage.getItem('percepcao.tema'))||'escuro'}catch{document.documentElement.dataset.tema='escuro'}</script>
 <meta name="robots" content="noindex">
 <style>
 @font-face{font-family:"Libre Baskerville";font-style:normal;font-weight:400 700;font-display:swap;src:url(letras/baskerville-normal-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -16,8 +17,9 @@
 
 @font-face{font-family:"Maestro Text";font-style:normal;font-weight:400;font-display:swap;src:url(letras/finalemaestrotext-regular.woff2) format('woff2')}
 @font-face{font-family:"Maestro Text";font-style:normal;font-weight:700;font-display:swap;src:url(letras/finalemaestrotext-bold.woff2) format('woff2')}
-:root{color-scheme:light dark;--ritmo:var(--ink);--melodia:var(--ink);--harmonia:var(--ink);--leitura:var(--ink);--ferramenta:var(--ink);--bg:#fbf8f2;--ink:#2a2322;--mute:#6b605d;--faixa:#f1ece4;--linha:#e0d8ce;--destaque:#2a2322;--realce:#9a8a86;--sobre:#fbf8f2;--certo:#1d7a42;--errado:#b4232c;--bom-bg:#e3f1e4;--ruim-bg:#f8e5e3;--f:"Source Sans",system-ui,sans-serif;--d:"Maestro Text","Libre Baskerville",Baskerville,Georgia,serif}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1716;--ink:#efe9e0;--mute:#a89e99;--faixa:#27221f;--linha:#3c3532;--destaque:#efe9e0;--realce:#8d7f7b;--sobre:#1a1716;--certo:#66d18f;--errado:#ff8a8f;--bom-bg:#12301f;--ruim-bg:#3a1a1d}}
+:root{color-scheme:light;--ritmo:var(--ink);--melodia:var(--ink);--harmonia:var(--ink);--leitura:var(--ink);--ferramenta:var(--ink);--bg:#fbf8f2;--ink:#2a2322;--mute:#6b605d;--faixa:#f1ece4;--linha:#e0d8ce;--destaque:#2a2322;--realce:#9a8a86;--sobre:#fbf8f2;--certo:#1d7a42;--errado:#b4232c;--bom-bg:#e3f1e4;--ruim-bg:#f8e5e3;--f:"Source Sans",system-ui,sans-serif;--d:"Maestro Text","Libre Baskerville",Baskerville,Georgia,serif}
+/* O tema é escolhido no app (Ajustes), não segue o do iPhone. */
+:root[data-tema=escuro]{color-scheme:dark;--bg:#1a1716;--ink:#efe9e0;--mute:#a89e99;--faixa:#27221f;--linha:#3c3532;--destaque:#efe9e0;--realce:#8d7f7b;--sobre:#1a1716;--certo:#66d18f;--errado:#ff8a8f;--bom-bg:#12301f;--ruim-bg:#3a1a1d}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--f);-webkit-text-size-adjust:100%}
@@ -257,6 +259,14 @@ const guardado={
   gravar(chave,valor){try{localStorage.setItem('percepcao.'+chave,JSON.stringify(valor))}catch{}},
   apagar(chave){try{localStorage.removeItem('percepcao.'+chave)}catch{}}
 };
+
+// ---------- Tema ----------
+// Duas escolhas independentes: o app (de início escuro) e a aba Repertório (de início clara).
+const temaDe=parte=>parte==='repertorio'?guardado.ler('tema.repertorio','claro'):guardado.ler('tema','escuro');
+function pintar(parte='app'){
+  const tema=temaDe(parte);document.documentElement.dataset.tema=tema;
+  document.querySelector('meta[name=theme-color]').content=tema==='escuro'?'#1a1716':'#fbf8f2';
+}
 
 // ---------- Datas ----------
 const diaDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1871,7 +1881,7 @@ function abas(){
   $abas.hidden=false;
 }
 function marcarAba(id){
-  app.aba=id;
+  app.aba=id;pintar(id==='repertorio'?'repertorio':'app');
   for(const b of $abas.children){const sim=b.dataset.aba===id;b.classList.toggle('ativa',sim);if(sim)$titulo.textContent=b.textContent}
 }
 
@@ -2052,17 +2062,22 @@ function telaAjustes(){
     guardado.gravar('timbre',id);desenharTimbres();acordar();parar();[60,64,67].forEach((m,i)=>nota(m,i*.35,.9,.25));
   },timbreAtual()===t?'marcado':'')));
   desenharTimbres();
+  const temas=h('div',{});
+  const desenharTemas=()=>temas.replaceChildren(...[['Tema do app','tema','app',['escuro','claro']],['Tema do repertório','tema.repertorio','repertorio',['claro','escuro']]].flatMap(([titulo,chave,parte,opcoes])=>[
+    h('h3',{},titulo),h('div',{className:'linha-botoes'},opcoes.map(t=>botao(t==='escuro'?'Escuro':'Claro',()=>{guardado.gravar(chave,t);pintar();desenharTemas()},temaDe(parte)===t?'marcado':'')))]));
+  desenharTemas();
   const fone=h('input',{type:'checkbox',checked:guardado.ler('fone',false),onchange:ev=>guardado.gravar('fone',ev.target.checked)});
   mostrar(
     quemSimulo(),
     h('div',{className:'grade'},atalho('afinador','ferramenta','Afinador',telaAfinador),atalho('teclado','ferramenta','Teclado',telaTeclado),atalho('metronomo','ferramenta','Metrônomo',telaMetronomo)),
+    temas,
     h('h3',{},'Voz'),escolherVoz(telaAjustes),
     h('h3',{},'Timbre'),timbre,
     h('label',{},fone,'Uso fone de ouvido'),
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 29'));
+    h('p',{className:'mute'},'Versão 30'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2264,7 +2279,7 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=29`);if(!r.ok)throw 0;texto=await r.text()}
+  try{const r=await fetch(`repertorio/${peca.id}.svg?v=30`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
@@ -2475,7 +2490,7 @@ async function conectar(){
   }
 
   function entrar(mensagem){
-    apagarCopia();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
+    apagarCopia();pintar();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
     $abas.hidden=true;$titulo.textContent='Coda';
     const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');

@@ -99,7 +99,7 @@ async function conectar(){
   }
 
   function entrar(mensagem){
-    apagarCopia();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
+    apagarCopia();pintar();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
     $abas.hidden=true;$titulo.textContent='{{NOME}}';
     const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');
