@@ -50,7 +50,7 @@ GRAVADOR = r'''
        ((tie-event engraver ev) (anotar "~"))
        ((slur-event engraver ev) (anotar (if (= (ly:event-property ev 'span-direction) -1) "(" ")")))
        ((beam-event engraver ev) (anotar (if (= (ly:event-property ev 'span-direction) -1) "[" "]")))
-       ((breathing-event engraver ev) (anotar ","))
+       ((breathing-event engraver ev) (anotar "\\breathe"))
        ((absolute-dynamic-event engraver ev) (anotar "din" (coda-texto (ly:event-property ev 'text))))
        ((crescendo-event engraver ev) (anotar (if (= (ly:event-property ev 'span-direction) -1) "<" "!<")))
        ((decrescendo-event engraver ev) (anotar (if (= (ly:event-property ev 'span-direction) -1) ">" "!>"))))
