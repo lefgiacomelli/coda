@@ -5,6 +5,7 @@
 \score {
   <<
     \new Devnull { \marcasSeHouver }
+    \new Devnull { \estudoQuebra }
     \new ChoirStaff <<
       \pautaCoro "melodia" "treble"
       \pautaCoro "soprano" "treble"

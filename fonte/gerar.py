@@ -1,7 +1,7 @@
 """Gera index.html e sw.js a partir de fonte/. Uso: python3 fonte/gerar.py"""
 import pathlib
 NOME = 'Coda'  # nome do app na tela e na Tela de Início; troque só aqui
-VERSAO = '42'  # suba a cada publicação (vai para a tela e para o cache)
+VERSAO = '43'  # suba a cada publicação (vai para a tela e para o cache)
 raiz = pathlib.Path(__file__).parent
 ler = lambda nome: (raiz / nome).read_text(encoding='utf-8')
 gravar = lambda nome, texto: (raiz.parent / nome).write_text(texto, encoding='utf-8')
