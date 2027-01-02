@@ -187,7 +187,7 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .deitar{display:none;text-align:center;margin:8px 0}
 @media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}
 .exercicio{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
-.rodape{order:9;margin-top:auto;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:4;padding-top:8px;background:var(--bg)}
+.rodape{order:9;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:4;padding-top:8px;background:var(--bg)}
 .rodape:empty{display:none}.rodape button.ouvir{display:block;width:100%;min-height:64px;margin:8px 0 0;font-size:18px;font-weight:700;background:var(--faixa)}
 .rodape .dupla{display:flex;gap:8px;margin:8px 0 0}.rodape .dupla button.ouvir{flex:1;margin:0}
 .retorno button{scroll-margin-bottom:180px}
@@ -198,6 +198,10 @@ button.par svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width
 button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);background:var(--bom-bg);opacity:1}button.par.errada{border-color:var(--errado);background:var(--ruim-bg);opacity:1}
 .duas button.ouvir{margin:0;min-height:88px;font-weight:700}
 .rotulo-ex{text-align:center;font-weight:700;margin:0 0 10px}
+/* Ao alcance do polegar: o que se toca fica embaixo, junto; o alto é só para olhar. */
+.exercicio>.corpo{margin-top:auto}
+.resultado{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
+.resultado>button:first-of-type{margin-top:auto}
 
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
@@ -281,6 +285,7 @@ button.largo-cheio{width:100%}[role=status] p.bom{color:var(--certo)}[role=statu
 #tela textarea{width:100%;box-sizing:border-box}
 .palco{display:flex;flex-direction:column;min-height:calc(100vh - 250px);min-height:calc(100dvh - 250px)}
 .palco.deitado{min-height:0}.palco.deitado>.rodape{bottom:0;padding-top:4px;flex:none}.palco.deitado>.rodape button.ouvir{min-height:46px;margin-top:4px}
+.palco::before{content:'';margin-top:auto}.palco.deitado::before{display:none}
 </style></head>
 <body>
 <main id="instala" hidden>
@@ -871,7 +876,7 @@ function coletar(tipo,dados,meta={}){if(COLETAS[tipo])enviarColeta?.(tipo,dados,
 // ---------- Formas de responder ----------
 // Cada exercício devolve uma pergunta com um "tipo"; aqui está como cada tipo aparece e é corrigido.
 // api: responder(certo,{item,texto,cents}) uma única vez por pergunta.
-const botaoOuvir=(tocar,rotulo='Ouvir de novo')=>botao('▶  '+rotulo,()=>{acordar();parar();tocar()},'ouvir');
+const botaoOuvir=(tocar,rotulo='Repetir')=>botao('▶  '+rotulo,()=>{acordar();parar();tocar()},'ouvir');
 function tocarLogo(tocar){acordar();parar();tocar()}
 
 const RESPOSTAS={
@@ -1861,7 +1866,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 28 · nada aqui fica registrado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 29 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){

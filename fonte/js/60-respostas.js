@@ -1,7 +1,7 @@
 // ---------- Formas de responder ----------
 // Cada exercício devolve uma pergunta com um "tipo"; aqui está como cada tipo aparece e é corrigido.
 // api: responder(certo,{item,texto,cents}) uma única vez por pergunta.
-const botaoOuvir=(tocar,rotulo='Ouvir de novo')=>botao('▶  '+rotulo,()=>{acordar();parar();tocar()},'ouvir');
+const botaoOuvir=(tocar,rotulo='Repetir')=>botao('▶  '+rotulo,()=>{acordar();parar();tocar()},'ouvir');
 function tocarLogo(tocar){acordar();parar();tocar()}
 
 const RESPOSTAS={

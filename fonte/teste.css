@@ -81,3 +81,4 @@ button.largo-cheio{width:100%}[role=status] p.bom{color:var(--certo)}[role=statu
 #tela textarea{width:100%;box-sizing:border-box}
 .palco{display:flex;flex-direction:column;min-height:calc(100vh - 250px);min-height:calc(100dvh - 250px)}
 .palco.deitado{min-height:0}.palco.deitado>.rodape{bottom:0;padding-top:4px;flex:none}.palco.deitado>.rodape button.ouvir{min-height:46px;margin-top:4px}
+.palco::before{content:'';margin-top:auto}.palco.deitado::before{display:none}

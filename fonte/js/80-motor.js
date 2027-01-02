@@ -26,7 +26,7 @@ function rodar(tela,opcoes){
   const rodadas=opcoes.rodadas||ex.rodadas;
   const respostas=[];let atual=null,encerrado=false;
   const tempo=cronometro();
-  const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div'),retorno=h('div',{className:'retorno',hidden:true}),rodape=h('div',{className:'rodape'});
+  const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div',{className:'corpo'}),retorno=h('div',{className:'retorno',hidden:true}),rodape=h('div',{className:'rodape'});
   const sairB=botao('✕',()=>sair(),'fechar');sairB.ariaLabel='Sair do exercício';
   const raiz=h('div',{className:'exercicio'},
     h('div',{className:'topo'},sairB,h('div',{className:'progresso'},barra),contador,
@@ -86,7 +86,7 @@ function rodar(tela,opcoes){
       pct>=90&&nivel<ex.niveis.length&&!opcoes.seguinte&&botao('Subir de nível',()=>{rodar(tela,{...opcoes,nivel:nivel+1})},'principal'),
       opcoes.seguinte&&botao('Próximo: '+opcoes.seguinte.nome,()=>opcoes.seguinte.abrir(),'principal'),
       botao('Concluir',sair,opcoes.seguinte||pct>=90?'largo':'principal'),
-      botao('Repetir',()=>rodar(tela,opcoes),'link'),
+      botao('Fazer de novo',()=>rodar(tela,opcoes),'link'),
       !registrar&&aviso('Teste: não fica registrado.')));
     scrollTo(0,0);
   }
