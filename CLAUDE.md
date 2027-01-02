@@ -32,3 +32,8 @@ Uma regra nova ou mudada entra aqui. O repositório é público: nada de chaves,
 - No celular, uma só linha de letra sob a pauta; estrofes em sequência, com bloquinhos 1, 2, 3, R.
 - Mostrar só as pautas que cantam em cada trecho: uníssono sozinho ou as 4 vozes do coro, nunca as 5 juntas.
 - A voz do próprio cantor tem sempre um fundo cinza claro.
+- Tela de estudo sempre deitada: com o celular em pé ela se gira pelo estilo (o iPhone não trava a posição).
+  Quem mede caixas ali mede com a classe "medindo" (sem o giro); o arrasto girado é feito no app.
+- Na barra, embaixo (um toque): voltar um pouco, tocar, início e partes, ouvir junto ou separado, dar a nota.
+  No painel ⚙ (dois toques): voz, andamento, tamanho, som, desenho. Botão novo entra no painel, salvo se
+  for usado no meio do estudo.
