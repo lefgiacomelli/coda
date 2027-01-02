@@ -2213,7 +2213,7 @@ function telaMetronomo(){
 
 // ---------- Letra cantada ----------
 // Transforma as sílabas da partitura (português do Brasil ou latim eclesiástico) nos sons do sintetizador.
-// Cada sílaba vira {cons, vogal, coda}. Vogais: só a e i o u. Ainda não há é, ó nem vogais nasais.
+// Cada sílaba vira {cons, vogal, coda}. Vogais em X-SAMPA: E O (é, ó), e o (ê, ô), 6~ e~ i~ o~ u~ (nasais).
 const VOGAIS='aeiou';
 const semAcentos=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const linguaDe=textos=>/[ãõçâêôà]/i.test(textos.join(' '))?'pt':'la';
@@ -2237,6 +2237,14 @@ function palavraEmSons(silabas,lingua){
   const monossilabo=silabas.length===1;
   const atonaFinal=pt&&(monossilabo?/^(de|que|se|me|te|lhe|e|o|os|do|dos|no|nos)$/.test(palavra)
     :/[eo]s?$/.test(palavra)&&!/[áéíóúâêô]/.test(limpas[limpas.length-1])); // "próximo" sim, "também" não
+  // Sem a pronúncia da partitura: latim abre o "e" e o "o"; em português só abrem com acento agudo.
+  // Nasal: til, ou "m"/"n" que fecha a sílaba, ou "a" antes de "nh".
+  const somDaVogal=(x,v,i)=>{
+    if(!pt)return x==='e'?'E':x==='o'?'O':x;
+    const d=palavra[i+1]||'',e=palavra[i+2]||'';
+    if('ãõ'.includes(v)||/[mn]/.test(d)&&e!=='h'&&!vogalEm(i+2)||x==='a'&&d==='n'&&e==='h')return x==='a'?'6~':x+'~';
+    return v==='é'?'E':v==='ó'?'O':x;
+  };
   let ini=0,lido=0; // "lido": letras já consumidas por um dígrafo que atravessa a sílaba
   return limpas.map((sil,n)=>{
     const a=ini,b=ini+sil.length;ini=b;
@@ -2254,7 +2262,7 @@ function palavraEmSons(silabas,lingua){
           if(!pt&&'ao'.includes(x)&&grupo[m+1]==='e')return; // "ae" e "oe" soam "e"
           const final=atonaFinal&&n===silabas.length-1;
           if(final&&x==='e')x='i';else if(final&&x==='o')x='u';
-          if(!vogal&&m>=k)vogal=x;else if(x!=='a')(vogal?coda:cons).push(x==='i'||x==='e'?'j':'w');
+          if(!vogal&&m>=k)vogal=somDaVogal(x,v,i+m);else if(x!=='a')(vogal?coda:cons).push(x==='i'||x==='e'?'j':'w');
         });
         i=j;continue;
       }
@@ -2318,6 +2326,23 @@ function palavraEmSons(silabas,lingua){
   });
 }
 
+// ---------- Pronúncia escrita na partitura (X-SAMPA, data-f) ----------
+// Quando a peça traz a pronúncia, vale ela e as regras acima ficam de reserva.
+const SOM_DO_SIMBOLO={S:'ʃ',Z:'ʒ',tS:'tʃ',dZ:'dʒ',J:'ɲ',N:'ŋ',L:'ʎ','4':'ɾ',R:'ʁ',dz:'z','j~':'j','w~':'w'};
+const VOGAL_DO_SIMBOLO=new Set(['a','E','e','i','O','o','u','6~','e~','i~','o~','u~']);
+
+// O texto de uma nota em sílabas de som: quase sempre uma; várias na recitação e em "pe~lo".
+function deXsampa(texto){
+  return texto.split(/[ .]+/).filter(Boolean).map(t=>{
+    const cons=[],coda=[];let vogal=null;
+    for(const x of t.replace('"','').match(/tS|dZ|ts|dz|[6eiouwj]~|./g)||[]){
+      if(!vogal&&VOGAL_DO_SIMBOLO.has(x))vogal=x;
+      else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||x);
+    }
+    return{cons,vogal,coda};
+  });
+}
+
 // ---------- A voz que canta a letra ----------
 // O sintetizador (voz.js: vogais por fonte e filtro, consoantes sobre elas, sem gravação) roda fora da tela,
 // trecho a trecho, cada voz separada. O som começa quando os primeiros segundos estão prontos.
@@ -2331,6 +2356,10 @@ function trechosDaVoz(notas,silabas,voz,lingua,seg){
     const palavra=daVoz.slice(i,j+1);
     palavraEmSons(palavra.map(s=>s.x),lingua).forEach((p,n)=>som.set(chave(palavra[n].t),{...p,fimDePalavra:n===palavra.length-1,pontua:/[,.;:!?]\W*$/.test(palavra[n].x)}));
     i=j+1;
+  }
+  for(const s of daVoz)if(s.f){ // a pronúncia da peça manda
+    const partes=deXsampa(s.f),antes=som.get(chave(s.t));
+    if(partes.length)som.set(chave(s.t),{...partes[0],partes,fimDePalavra:antes.fimDePalavra,pontua:antes.pontua});
   }
   const linha=[];
   for(const n of notas.filter(n=>n.voz===voz).sort((a,b)=>a.t-b.t||b.midi-a.midi)){
@@ -2347,8 +2376,19 @@ function trechosDaVoz(notas,silabas,voz,lingua,seg){
     const prox=linha[i+1],ultima=!prox||prox.s||prox.t-(n.t+n.d)>.05; // a consoante final vai na última nota da sílaba
     const total=(prox?Math.min(n.d,prox.t-n.t):n.d)*seg,cons=n.s?n.s.cons:[];
     const fecho=ultima&&coda.length?Math.min(total*.4,.09*coda.length):0;
+    const partes=n.s?.partes;
+    if(partes?.length>1){ // várias sílabas numa nota só: dividem o tempo por igual
+      const cada=total/partes.length;
+      partes.forEach((p,k)=>{
+        const f=p.coda.length&&(k<partes.length-1||ultima)?Math.min(cada*.4,.09*p.coda.length):0;
+        trecho.silabas.push({cons:p.cons,vogal:p.vogal||vogal,midi:n.midi,dur:cada-f});
+        if(f)trecho.silabas.push({cons:p.coda,vogal:null,midi:n.midi,dur:f,coda:true});
+      });
+      vogal=partes[partes.length-1].vogal||vogal;coda=partes[partes.length-1].coda;
+    }else{
     trecho.silabas.push({cons,vogal,midi:n.midi,dur:total-fecho});
     if(fecho)trecho.silabas.push({cons:coda,vogal:null,midi:n.midi,dur:fecho,coda:true});
+    }
     const atual=n.s||antes?.s;
     antes={t:n.t,d:n.d,s:atual,fecha:prox?.s&&atual?.fimDePalavra?atual:null};
     trecho.fim=n.t+n.d;dura+=total;
@@ -2648,7 +2688,7 @@ function notasDaPartitura(svgEl){
     if(n.liga&&antes&&Math.abs(antes.t+antes.d-n.t)<1e-3)antes.d+=n.d;
     else sons.push(aberto[n.voz+n.midi]={voz:n.voz,t:n.t,d:n.d,midi:n.midi});
   }
-  const silabas=[...svgEl.querySelectorAll('g.s[data-v]')].map(g=>({v:g.dataset.v,t:+g.dataset.t,x:g.dataset.x,h:!!g.dataset.h}));
+  const silabas=[...svgEl.querySelectorAll('g.s[data-v]')].map(g=>({v:g.dataset.v,t:+g.dataset.t,x:g.dataset.x,f:g.dataset.f,h:!!g.dataset.h}));
   return{notas,sons,silabas,fim:Math.max(...notas.map(n=>n.t+n.d)),bpm:notas[0].bpm};
 }
 

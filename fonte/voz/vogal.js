@@ -4,24 +4,47 @@ export const TETO = 9000;            // acima disto não há harmônicos, só ru
 export const BORDAS_RUIDO = [100,250,500,1000,2000,3000,4000,5000,7000,9000,12000,16000,20000];
 const LN10 = Math.LN10;
 
+// Vogais com nome X-SAMPA. E e O (é, ó) são o "e" e o "o" que os cantores gravaram (abertos).
+// As outras saem de uma delas: fatores em F1, F2 e na largura de F1 e, nas nasais, um par polo + antirressonância
+// [Fp, Bp, Fz, Bz] x 2. Os mesmos números servem a todas as vozes.
+const ORAL = [500, 100, 500, 100, 2000, 300, 2000, 300];   // polo e antirressonância iguais se cancelam
+export const DERIVADAS = {
+  'E': {de:'e'},
+  'O': {de:'o'},
+  'e': {de:'e',F1:0.77,F2:1.07},
+  'o': {de:'o',F1:0.78,F2:0.9},
+  '6~': {de:'a',F1:0.92,F2:1.0,B1:1.32,NP:[245,119,285,125,1716,858,1866,300]},
+  'e~': {de:'e',F1:0.75,F2:1.08,B1:1.08,NP:[262,119,289,124,1394,535,1433,338]},
+  'i~': {de:'i',F1:0.83,F2:1.08,B1:1.53,NP:[306,117,271,131,1606,757,2048,1232]},
+  'o~': {de:'o',F1:0.74,F2:0.9,B1:1.2,NP:[254,119,287,125,1546,677,1635,318]},
+  'u~': {de:'u',F1:0.83,B1:1.53,NP:[306,117,271,131,1606,757,2048,1232]},
+};
+const resolve = (voz, v) => {
+  const d = DERIVADAS[v];
+  if (!d) return {v, s: [1, 1, 1], NP: ORAL};
+  return {v: d.de, s: [d.F1 || 1, d.F2 || 1, d.B1 || 1], NP: d.NP || ORAL};
+};
+
 // junta os números da pessoa (comuns) com os da vogal. vogal: 'a' ou mistura {a:0.3, i:0.7}
 // Na variante A a vogal traz só F1-F3 (F, B, m); na variante B traz os 8 polos, zeros, inclinação e fonte próprios.
 export function parametros(voz, vogal) {
   const mix = typeof vogal === 'string' ? {[vogal]: 1} : vogal, c = voz.comum || {};
   const F = new Array(8).fill(0), B = new Array(8).fill(0), m = new Array(8).fill(0), r = new Array(12).fill(0);
+  const NP = [0,0,0,0,0,0,0,0];
   const Z = [0,0,0], BZ = [0,0,0], t = [0,0], src = [0,0,0,0,0,0];
   let soma = 0;
   for (const [v, w] of Object.entries(mix)) {
-    const q = voz.vogais[v]; soma += w;
+    const dv = resolve(voz, v), q = voz.vogais[dv.v]; soma += w;
     const qF = q.F.concat(c.F || []), qB = q.B.concat(c.B || []), qm = q.m.concat(c.m || []);
-    for (let i = 0; i < 8; i++) { F[i] += w*Math.log(qF[i]); B[i] += w*Math.log(qB[i]); m[i] += w*qm[i]; }
+    for (let i = 0; i < 8; i++) { F[i] += w*Math.log(qF[i]*(i < 2 ? dv.s[i] : 1)); B[i] += w*Math.log(qB[i]*(i === 0 ? dv.s[2] : 1)); m[i] += w*qm[i]; }
+    for (let i = 0; i < 8; i++) NP[i] += w*Math.log(dv.NP[i]);
     for (let i = 0; i < 3; i++) { Z[i] += w*Math.log((q.Z || c.Z)[i]); BZ[i] += w*Math.log((q.BZ || c.BZ)[i]); }
     for (let i = 0; i < 2; i++) t[i] += w*(q.inclinacao || c.inclinacao)[i];
     for (let i = 0; i < 6; i++) src[i] += w*(q.fonte || c.fonte)[i];
-    for (let j = 0; j < 12; j++) r[j] += w*voz.ruido[v][j];
+    for (let j = 0; j < 12; j++) r[j] += w*voz.ruido[dv.v][j];
   }
   const e = x => Math.exp(x/soma), d = x => x/soma;
-  return {F: F.map(e), B: B.map(e), m: m.map(d), Z: Z.map(e), BZ: BZ.map(e), t: t.map(d), src: src.map(d), ruido: r.map(d)};
+  return {F: F.map(e), B: B.map(e), m: m.map(d), Z: Z.map(e), BZ: BZ.map(e), t: t.map(d), src: src.map(d), ruido: r.map(d), NP: NP.map(e)};
 }
 
 // amplitude (linear, sem ganho) e fase (rad) dos harmônicos k = 1..K na altura f0
@@ -43,6 +66,14 @@ export function harmonicos(voz, p, f0, amp, fase, teto = TETO) {
       const b = p.BZ[i]/2, F = p.Z[i];
       const g = 1/(F*F + b*b), dr = g*(b*b - (f - F)*(f + F)), di = g*b*((f - F) + (f + F));
       const t = re*dr - im*di; im = re*di + im*dr; re = t;
+    }
+    for (let j = 0; j < 8; j += 4) {                 // acoplamento nasal: dois pares polo + antirressonância
+      if (p.NP[j] === p.NP[j+2] && p.NP[j+1] === p.NP[j+3]) continue;
+      let b = p.NP[j+1]/2, F = p.NP[j];
+      let dr = b*b - (f - F)*(f + F), di = b*((f - F) + (f + F));
+      let g = (F*F + b*b) / (dr*dr + di*di), t = re*g*dr + im*g*di; im = im*g*dr - re*g*di; re = t;
+      b = p.NP[j+3]/2; F = p.NP[j+2]; g = 1/(F*F + b*b); dr = g*(b*b - (f - F)*(f + F)); di = g*b*((f - F) + (f + F));
+      t = re*dr - im*di; im = re*di + im*dr; re = t;
     }
     let dB = 10*Math.log10(re*re + im*im) + p.t[0]*Math.log2(f/500) + p.t[1]*f/1000;
     if (k <= 3) dB += p.src[2*k-2] + p.src[2*k-1]*x;

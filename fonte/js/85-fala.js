@@ -1,6 +1,6 @@
 // ---------- Letra cantada ----------
 // Transforma as sílabas da partitura (português do Brasil ou latim eclesiástico) nos sons do sintetizador.
-// Cada sílaba vira {cons, vogal, coda}. Vogais: só a e i o u. Ainda não há é, ó nem vogais nasais.
+// Cada sílaba vira {cons, vogal, coda}. Vogais em X-SAMPA: E O (é, ó), e o (ê, ô), 6~ e~ i~ o~ u~ (nasais).
 const VOGAIS='aeiou';
 const semAcentos=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const linguaDe=textos=>/[ãõçâêôà]/i.test(textos.join(' '))?'pt':'la';
@@ -24,6 +24,14 @@ function palavraEmSons(silabas,lingua){
   const monossilabo=silabas.length===1;
   const atonaFinal=pt&&(monossilabo?/^(de|que|se|me|te|lhe|e|o|os|do|dos|no|nos)$/.test(palavra)
     :/[eo]s?$/.test(palavra)&&!/[áéíóúâêô]/.test(limpas[limpas.length-1])); // "próximo" sim, "também" não
+  // Sem a pronúncia da partitura: latim abre o "e" e o "o"; em português só abrem com acento agudo.
+  // Nasal: til, ou "m"/"n" que fecha a sílaba, ou "a" antes de "nh".
+  const somDaVogal=(x,v,i)=>{
+    if(!pt)return x==='e'?'E':x==='o'?'O':x;
+    const d=palavra[i+1]||'',e=palavra[i+2]||'';
+    if('ãõ'.includes(v)||/[mn]/.test(d)&&e!=='h'&&!vogalEm(i+2)||x==='a'&&d==='n'&&e==='h')return x==='a'?'6~':x+'~';
+    return v==='é'?'E':v==='ó'?'O':x;
+  };
   let ini=0,lido=0; // "lido": letras já consumidas por um dígrafo que atravessa a sílaba
   return limpas.map((sil,n)=>{
     const a=ini,b=ini+sil.length;ini=b;
@@ -41,7 +49,7 @@ function palavraEmSons(silabas,lingua){
           if(!pt&&'ao'.includes(x)&&grupo[m+1]==='e')return; // "ae" e "oe" soam "e"
           const final=atonaFinal&&n===silabas.length-1;
           if(final&&x==='e')x='i';else if(final&&x==='o')x='u';
-          if(!vogal&&m>=k)vogal=x;else if(x!=='a')(vogal?coda:cons).push(x==='i'||x==='e'?'j':'w');
+          if(!vogal&&m>=k)vogal=somDaVogal(x,v,i+m);else if(x!=='a')(vogal?coda:cons).push(x==='i'||x==='e'?'j':'w');
         });
         i=j;continue;
       }
@@ -106,20 +114,18 @@ function palavraEmSons(silabas,lingua){
 }
 
 // ---------- Pronúncia escrita na partitura (X-SAMPA, data-f) ----------
-// Quando a peça traz a pronúncia, vale ela e as regras acima ficam de reserva. O sintetizador ainda não tem
-// é, ó nem nasais: caem na vogal oral mais próxima (ao criá-los, trocar aqui).
+// Quando a peça traz a pronúncia, vale ela e as regras acima ficam de reserva.
 const SOM_DO_SIMBOLO={S:'ʃ',Z:'ʒ',tS:'tʃ',dZ:'dʒ',J:'ɲ',N:'ŋ',L:'ʎ','4':'ɾ',R:'ʁ',dz:'z','j~':'j','w~':'w'};
-const VOGAL_DO_SIMBOLO={a:'a',E:'e',e:'e',i:'i',O:'o',o:'o',u:'u','6~':'a','e~':'e','i~':'i','o~':'o','u~':'u'};
+const VOGAL_DO_SIMBOLO=new Set(['a','E','e','i','O','o','u','6~','e~','i~','o~','u~']);
 
 // O texto de uma nota em sílabas de som: quase sempre uma; várias na recitação e em "pe~lo".
 function deXsampa(texto){
   return texto.split(/[ .]+/).filter(Boolean).map(t=>{
-    const cons=[],coda=[];let vogal=null,nasal=false;
+    const cons=[],coda=[];let vogal=null;
     for(const x of t.replace('"','').match(/tS|dZ|ts|dz|[6eiouwj]~|./g)||[]){
-      if(!vogal&&VOGAL_DO_SIMBOLO[x]){vogal=VOGAL_DO_SIMBOLO[x];nasal=x.endsWith('~')}
+      if(!vogal&&VOGAL_DO_SIMBOLO.has(x))vogal=x;
       else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||x);
     }
-    if(nasal&&!coda.some(c=>'mnŋ'.includes(c)))coda.push('ŋ');
     return{cons,vogal,coda};
   });
 }

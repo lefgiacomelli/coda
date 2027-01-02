@@ -18,7 +18,7 @@ def voz():  # o sintetizador num arquivo só, que o app roda fora da tela (Worke
     limpar = lambda t: '\n'.join(l for l in t.replace('export ', '').split('\n') if not l.startswith('import '))
     uni = limpar(ler('voz/uni.js')).replace('function fft(', 'function fftU(').replace('fft(re, im);', 'fftU(re, im);').replace('fft(r, x)', 'fftU(r, x)')
     return '\n'.join(['// Gerado por fonte/gerar.py a partir de fonte/voz/. Parâmetros ajustados sobre VocalSet, CRPIH UVigo GL Voices e emoUERJ (CC BY 4.0).',
-                      limpar(ler('voz/vogal.js')), uni, 'const VOZES=' + ler('voz/vozes.json') + ';', 'const CONS=' + ler('voz/cons.json') + ';', ler('voz/trabalhador.js')])
+                      limpar(ler('voz/vogal.js')), uni, 'const VOZES=' + ler('voz/vozes.json') + ';', 'const CONS=' + ler('voz/cons.json') + ';', 'const CONS_F=' + ler('voz/cons-f.json') + ';', ler('voz/trabalhador.js')])
 gravar('index.html', montar(False))
 gravar('voz.js', voz())
 # Bancada de teste, em bancada/, aberta pela aba Testes do maestro. O <base> faz letras, lib e sw.js virem da raiz.

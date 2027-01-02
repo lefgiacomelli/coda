@@ -22,12 +22,12 @@ const COS = {};
 const cosseno = K => COS[K] || (COS[K] = Array.from({length: NB}, (_, b) => Array.from({length: K}, (_, k) => Math.cos(Math.PI*(b+.5)/NB*k))));
 const SOA = ['m','n','ɲ','ŋ','l','ʎ','j','w','ɾ','r'];
 export function prepara(cons, nome, qual = 'real') {
-  const c = cons[nome], n = c[qual], M = cosseno(n.c[0].length);
+  const c = cons[nome], n = c[qual] || c.real, M = cosseno(n.c[0].length);
   const D = n.c.map(co => Float32Array.from(M, linha => linha.reduce((s, v, k) => s + v*co[k], 0)));
   const v = SOA.includes(nome) ? n.v.map(() => 1) : n.v;
   const dur = n.t[n.t.length-1] - 80;                                // ms até a entrada da vogal
   let corte = dur - 8; for (let i = 0; i < n.t.length; i++) if (n.w[i] > .3) { corte = Math.min(corte, n.t[Math.max(0, i-1)]); break; }
-  const o = {corte, nome, t: n.t, D, v, w: n.w, dur, surto: c.surto, tb: n.tb, clique: n.cl, trina: null};
+  const o = {corte, nome, t: n.t, D, v, w: n.w, dur, surto: c.surto, soa: SOA.includes(nome), tb: n.tb, clique: n.cl, trina: null};
   if (nome === 'r') o.trina = {n: 3, T: 24, db: 14};
   if (nome === 'ɾ') o.trina = {n: 1, T: 0, db: 9};
   return o;
@@ -155,7 +155,8 @@ export function cantar(voz, cons, silabas, ctl = {}, opc = {}) {
     deriva = ad*deriva + Math.sqrt(1-ad*ad)*gauss();
     const p = par(vm);
     const K = harmonicos(voz, p, f0, amp, fase);
-    if (normaNota !== iN) { normaNota = iN; const Kn = harmonicos(voz, par(notas[iN].vogal), 440*2**((notas[iN].midi-69)/12), amp2, fase2); let z = 0; for (let k = 0; k < Kn; k++) z += amp2[k]*amp2[k]/2; norma = z; }
+    const chave = iN + nome(vm);                                   // refaz também quando a vogal muda dentro da nota
+    if (normaNota !== chave) { normaNota = chave; const Kn = harmonicos(voz, p, 440*2**((notas[iN].midi-69)/12), amp2, fase2); let z = 0; for (let k = 0; k < Kn; k++) z += amp2[k]*amp2[k]/2; norma = z; }
     const Pv = A*A, g = Math.sqrt(Pv/(norma+1e-30));
     for (let k = 0; k < K; k++) { amp[k] *= g; if (c.brilho) { const o = Math.log2((k+1)*f0/500); if (o > 0) amp[k] *= 10**(c.brilho*o/20); } }
     amp.fill(0, K);
@@ -191,6 +192,10 @@ export function cantar(voz, cons, silabas, ctl = {}, opc = {}) {
       for (let k = 0; k < K; k++) {                                   // harmônicos seguem a consoante
         const [i, u] = faixaDe((k+1)*f0), g2 = Math.min(4, Math.exp((G[i]*(1-u) + G[i+1]*u)*LN10_10))*vz;
         const alvo = Math.sqrt(g2); amp[k] *= 1 - mistura + mistura*alvo;
+      }
+      if (tr.k.soa) {                                                // nasal, lateral ou semivogal não passa da vogal
+        let h = 0; for (let k = 0; k < K; k++) h += amp[k]*amp[k]/2;
+        if (h > somaH && h > 0) { const r = Math.sqrt(somaH/h); for (let k = 0; k < K; k++) amp[k] *= r; }
       }
       for (let q = 1; q < NQ; q++) {
         const i = QI[q], u = QU[q], f = q*DF; if (f < 100 || f > 20000) continue;
@@ -258,14 +263,19 @@ const TOK = [['tch','tʃ'],['dj','dʒ'],['ts','ts'],['nh','ɲ'],['lh','ʎ'],['ch
   ['m','m'],['n','n'],['l','l'],['r','ɾ'],['R','ʁ'],['y','j'],['w','w']];
 const NOTA = {C:0, D:2, E:4, F:5, G:7, A:9, B:11};
 export function alturaDe(s) { const m = /^([A-G])([#b]?)(-?\d)$/.exec(s); if (!m) return null; return 12*(+m[3]+1) + NOTA[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); }
+// vogais em X-SAMPA: E O = é ó; e o = ê ô; com ~ são nasais
+const VOGAL = ['6~','e~','i~','o~','u~','E','O','a','e','i','o','u'];
 export function silaba(txt) {                                          // "lo", "kus", "nha": consoantes, vogal, consoantes finais
   const cons = [], coda = []; let vogal = null, i = 0;
   while (i < txt.length) {
-    if ('aeiou'.includes(txt[i])) {                                    // ditongos: i/u viram semivogal
-      if (!vogal && 'iu'.includes(txt[i]) && 'aeiou'.includes(txt[i+1] || '?')) cons.push(txt[i] === 'i' ? 'j' : 'w');
-      else if (!vogal) vogal = txt[i];
-      else coda.push(txt[i] === 'i' || txt[i] === 'e' ? 'j' : 'w');
-      i++; continue; }
+    if (txt.startsWith('j~', i) || txt.startsWith('w~', i)) { (vogal ? coda : cons).push(txt[i]); i += 2; continue; }
+    const v = VOGAL.find(x => txt.startsWith(x, i));
+    if (v) {                                                           // ditongos: i/u viram semivogal
+      const depois = VOGAL.some(x => txt.startsWith(x, i + v.length));
+      if (!vogal && (v === 'i' || v === 'u') && depois) cons.push(v === 'i' ? 'j' : 'w');
+      else if (!vogal) vogal = v;
+      else coda.push(v === 'i' || v === 'e' ? 'j' : 'w');
+      i += v.length; continue; }
     const t = TOK.find(([a]) => txt.startsWith(a, i));
     if (!t) { i++; continue; }
     if (t[1]) (vogal ? coda : cons).push(t[1]); i += t[0].length;
