@@ -263,13 +263,15 @@ function telaAfinador(){
     if(!nome.isConnected)return fecharMic();
     ligar.hidden=true;corpo.hidden=false;
     const pontos=[];let mudo=0;
+    // A voz é medida a cada 45 ms; o gráfico é redesenhado a cada quadro, para correr liso.
+    const pintar=()=>{if(!nome.isConnected||!mic)return;graf.desenhar(pontos,performance.now()/1000,{});requestAnimationFrame(pintar)};
+    requestAnimationFrame(pintar);
     clearInterval(relogio);
     relogio=setInterval(()=>{
       if(document.hidden)fecharMic();
       if(!nome.isConnected||!mic){ligar.hidden=false;return clearInterval(relogio)}
       const t=performance.now()/1000,{hz,nivel}=mic.ler(),m=hz?midiDeHz(hz):null;
       pontos.push({t,m});if(pontos.length>400)pontos.shift();
-      graf.desenhar(pontos,t,{});
       // A nota escrita é a média do último meio segundo: o vibrato não faz o número pular.
       const v=alturaSuave(pontos,t,.8);
       mudo=m==null?mudo+1:0;

@@ -673,7 +673,7 @@ const erroDoMic=e=>e?.name==='NotAllowedError'
 function graficoDeAltura({segundos=5,meia=3}={}){
   const tela=h('canvas',{className:'grafico-altura'});
   tela.setAttribute('role','img');tela.setAttribute('aria-label','Altura da sua voz ao longo do tempo');
-  let centro=60,zoom=meia;
+  let centro=60,zoom=meia,antes=0;
   function desenhar(pontos,agora,{alvo=null,tolerancia=0}={}){
     const L=tela.clientWidth,A=tela.clientHeight,r=window.devicePixelRatio||1;
     if(!L)return;
@@ -685,7 +685,7 @@ function graficoDeAltura({segundos=5,meia=3}={}){
       centro=alvo;
       // Longe da nota, o gráfico abre a escala para mostrar onde a voz está; perto, fecha.
       const longe=atual==null?0:Math.abs(atual-alvo-12*Math.round((atual-alvo)/12));
-      zoom+=(Math.min(6.5,Math.max(meia,longe+1))-zoom)*.12;
+      zoom+=(Math.min(6.5,Math.max(meia,longe+1))-zoom)*(1-Math.pow(.88,Math.min(.2,agora-antes)/.045));
     }else if(atual!=null&&Math.abs(atual-centro)>1.5)centro=Math.round(atual);
     const margem=34,y=m=>A/2-(m-centro)/zoom*(A/2-10);
     const dobrar=m=>alvo==null?m:m-12*Math.round((m-centro)/12);
@@ -713,6 +713,7 @@ function graficoDeAltura({segundos=5,meia=3}={}){
       const py=preso(dobrar(s));if(solto)g.moveTo(x(p.t),py);else g.lineTo(x(p.t),py);solto=false;
     }
     g.stroke();
+    antes=agora;
   }
   return{el:tela,desenhar};
 }
