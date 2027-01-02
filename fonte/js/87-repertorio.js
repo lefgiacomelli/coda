@@ -169,15 +169,25 @@ async function telaPeca(peca){
     acordar();parar();
     if(inicio>=dados.fim-1e-3)inicio=0;
     const de=inicio,s=segPorTempo();
-    for(const n of dados.sons){
-      if(n.t+n.d<=de+1e-3)continue;
-      const minha=ehMinha(n.voz);
-      if(ouvir==='so'&&!minha||ouvir==='sem'&&minha)continue;
-      const t=Math.max(n.t,de);
-      nota(n.midi,(t-de)*s,(n.t+n.d-t)*s*.98,minha?.3:ouvir==='juntas'?.11:.16);
-    }
+    const fila=dados.sons.filter(n=>n.t+n.d>de+1e-3&&!(ouvir==='so'&&!ehMinha(n.voz))&&!(ouvir==='sem'&&ehMinha(n.voz)));
     const t0=contexto().currentTime+.06;
-    tocando={};tocar.textContent='❚❚';tocar.setAttribute('aria-label','Pausar');
+    // As notas entram aos poucos, só as do próximo segundo e meio: agendar a peça inteira de uma vez
+    // cria milhares de nós de áudio e trava o celular.
+    let i=0;
+    const alimentar=()=>{
+      const passado=contexto().currentTime-t0;
+      for(;i<fila.length;i++){
+        const n=fila[i],ini=(Math.max(n.t,de)-de)*s,fim=(n.t+n.d-de)*s;
+        if(ini>passado+1.5)break;
+        const atraso=Math.max(0,passado-ini); // o relógio da tela pode ter parado (app em segundo plano)
+        const dur=(fim-ini)*.98-atraso;
+        if(dur>.05)nota(n.midi,Math.max(0,ini-passado),dur,ehMinha(n.voz)?.3:ouvir==='juntas'?.11:.16);
+      }
+    };
+    alimentar();
+    // saindo da tela (outra aba) o mostrar() já calou o som; o relógio precisa parar junto
+    const relogio=setInterval(()=>tela.isConnected?alimentar():clearInterval(relogio),200);
+    tocando={relogio};tocar.textContent='❚❚';tocar.setAttribute('aria-label','Pausar');
     const quadro=()=>{
       if(!tocando||!tela.isConnected)return;
       const t=de+Math.max(0,contexto().currentTime-t0)/s;
@@ -187,7 +197,7 @@ async function telaPeca(peca){
     quadro();
   }
   function pausar(){
-    if(tocando)cancelAnimationFrame(tocando.quadro);
+    if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio)}
     tocando=null;inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
   }
   function recomecar(){if(tocando){pausar();comecar()}}
