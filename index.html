@@ -204,6 +204,8 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .exercicio>.corpo{margin-top:auto}
 .resultado{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
 .resultado>button:first-of-type{margin-top:auto}
+.musica .realce.minha{background:rgba(128,128,128,.17)}
+.vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
 </style></head>
 <body>
 <main id="instala" hidden>
@@ -1907,9 +1909,12 @@ function quemSimulo(){
   s.value=app.cantor.id;s.ariaLabel='Ver como';return s;
 }
 
-const vozEscolhida=()=>guardado.ler('voz',app.cantor?.voz||null);
+// A voz do cantor é a que o regente definiu. Sem definição (cadastros antigos), vale a escolha no aparelho.
+const vozDoCantor=()=>VOZES[app.cantor?.voz]?app.cantor.voz:null;
+const vozEscolhida=()=>vozDoCantor()||guardado.ler('voz',null);
 const ambiente=()=>({voz:VOZES[vozEscolhida()]||VOZES.soprano});
 function escolherVoz(depois){
+  if(vozDoCantor())return h('p',{},VOZES[vozDoCantor()].nome+' ',h('span',{className:'mute'},'· definida pelo regente'));
   const atual=vozEscolhida();
   return h('div',{className:'linha-botoes vozes'},Object.entries(VOZES).map(([id,v])=>
     botao(v.nome,()=>{guardado.gravar('voz',id);depois()},id===atual?'marcado':'')));
@@ -2077,7 +2082,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 35'));
+    h('p',{className:'mute'},'Versão 36'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2167,15 +2172,16 @@ async function telaCantores(){
   guardarCopia();
   cantores.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const nome=h('input',{placeholder:'Nome do cantor',maxLength:60,required:true});
+  const vozNova=h('select',{required:true},h('option',{value:''},'Voz…'),Object.entries(VOZES).map(([id,v])=>h('option',{value:id},v.nome)));vozNova.ariaLabel='Voz';
   const ok=h('button',{type:'submit',className:'principal'},'Criar código');
   mostrar(h('h2',{},'Cantores'),
     cantores.length?cantores.map(c=>h('button',{type:'button',className:'cartao exercicio-item',onclick:()=>telaCantor(c)},
-      h('b',{},c.nome),h('small',{},c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias'))):aviso('Nenhum cantor ainda.'),
+      h('b',{},c.nome),h('small',{},(VOZES[c.voz]?.nome||'Sem voz definida')+' · '+(c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias')))):aviso('Nenhum cantor ainda.'),
     h('h2',{},'Novo cantor'),
     h('form',{onsubmit:async ev=>{
       ev.preventDefault();const n=nome.value.trim();if(!n)return;ok.disabled=true;
-      try{const c=await banco.criar(n);cantores.push(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
-    }},nome,ok),
+      try{const c=await banco.criar(n,vozNova.value);cantores.push(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
+    }},nome,vozNova,ok),
     botao('Atualizar os relatórios',()=>{listaDeCantores=null;telaCantores()},'link'));
 }
 
@@ -2183,12 +2189,25 @@ function telaCantor(c,aba='relatorio'){
   marcarAba('cantores');
   const sub=h('div',{className:'categorias'},[['relatorio','Relatório'],['trilha','Trilha'],['conta','Código']].map(([id,n])=>botao(n,()=>telaCantor(c,id),id===aba?'marcado':'')));
   const conteudo=aba==='trilha'?editorDeTrilha(c):aba==='conta'?contaDoCantor(c):relatorio(c.treinos,{meta:c.meta||4,nome:c.nome});
-  mostrar(botao('‹ Coro',telaCantores,'link'),h('h2',{},c.nome),botao('Ver o app como '+c.nome,()=>verComoCantor(c),'link'),sub,conteudo);telaDeDentro();
+  mostrar(botao('‹ Coro',telaCantores,'link'),h('h2',{},c.nome),botao('Ver o app como '+c.nome,()=>verComoCantor(c),'link'),vozNaConta(c),sub,conteudo);telaDeDentro();
+}
+
+// A voz fica no alto da página do cantor e é salva no toque.
+function vozNaConta(c){
+  const caixa=h('div',{}),estado=h('p',{className:'erro'});
+  const desenhar=()=>caixa.replaceChildren(h('div',{className:'linha-botoes vozes-cantor'},Object.entries(VOZES).map(([id,v])=>{
+    const b=botao(v.nome,async()=>{
+      const antes=c.voz;c.voz=id;estado.textContent='';desenhar();
+      try{await banco.salvar(c.id,{voz:id});guardarCopia()}
+      catch(e){console.error(e);c.voz=antes;estado.textContent='Não salvou a voz. Confira a internet.';desenhar()}
+    },c.voz===id?'marcado':'');b.setAttribute('aria-pressed',c.voz===id);return b;
+  })),!VOZES[c.voz]&&h('p',{className:'mute'},'Escolha a voz desta pessoa.')||'',estado);
+  desenhar();return caixa;
 }
 
 function editorDeTrilha(c){
   // Edita uma cópia; só grava no "Salvar".
-  const rascunho=c.rascunho||(c.rascunho={trilha:blocosValidos(c.trilha).map(b=>({...b})),meta:c.meta||4,voz:c.voz||''});
+  const rascunho=c.rascunho||(c.rascunho={trilha:blocosValidos(c.trilha).map(b=>({...b})),meta:c.meta||4});
   const salvo=h('p',{className:'mute'}),lista=h('div');
   const mudou=()=>{salvo.textContent='Alterações ainda não salvas.';salvo.className='erro'};
   const escolha=(opcoes,valor,aoMudar,rotulo)=>{
@@ -2220,14 +2239,13 @@ function editorDeTrilha(c){
   novo.onchange=()=>{if(!novo.value)return;rascunho.trilha.push({ex:novo.value,nivel:1,rodadas:exercicio(novo.value).rodadas,vezes:3});novo.value='';mudou();desenhar()};
   const salvar=botao('Salvar trilha',async()=>{
     salvar.disabled=true;salvo.className='mute';salvo.textContent='Salvando…';
-    const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta,voz:rascunho.voz};
+    const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta};
     try{await banco.salvar(c.id,dados);Object.assign(c,dados);delete c.rascunho;guardarCopia();salvo.textContent='Salvo. O cantor vê ao abrir o app.'}
     catch(e){console.error(e);salvo.className='erro';salvo.textContent='Não salvou. Confira a internet e tente de novo.'}
     salvar.disabled=false;
   },'principal');
   return[
     h('h3',{},'Meta de dias por semana'),escolha(numeros([1,2,3,4,5,6,7],''),rascunho.meta,v=>rascunho.meta=Number(v),'Meta de dias'),
-    h('h3',{},'Voz'),escolha([['','O cantor escolhe'],...Object.entries(VOZES).map(([id,v])=>[id,v.nome])],rascunho.voz,v=>rascunho.voz=v,'Voz'),
     h('h3',{},'Blocos, na ordem do treino'),lista,novo,
     botao('Usar a trilha inicial',()=>{rascunho.trilha=TRILHA_INICIAL.map(b=>({...b}));mudou();desenhar()},'link'),
     salvar,salvo];
@@ -2297,8 +2315,8 @@ const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
 function telaRepertorio(){
   marcarAba('repertorio');
-  if(app.modo!=='regente')return mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
-  mostrar(PECAS.map(p=>h('button',{type:'button',className:'cartao',onclick:()=>telaPeca(p)},h('b',{},p.titulo,emValidacao()),h('small',{},p.sub))),
+  if(app.modo!=='regente'&&!app.simulando)return mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
+  mostrar(quemSimulo(),PECAS.map(p=>h('button',{type:'button',className:'cartao',onclick:()=>telaPeca(p)},h('b',{},p.titulo,!app.simulando&&emValidacao()),h('small',{},p.sub))),
     aviso('Abra a música e deite o celular.'));
 }
 
@@ -2317,9 +2335,11 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=35`);if(!r.ok)throw 0;texto=await r.text()}
+  try{const r=await fetch(`repertorio/${peca.id}.svg?v=36`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
+  // A pauta da voz da própria pessoa fica marcada; ela pode ouvir as outras.
+  const minhaVoz=vozDoCantor();
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
   let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
@@ -2344,7 +2364,7 @@ async function telaPeca(peca){
 
   function desenharControles(){
     naipes.replaceChildren(...Object.entries(NAIPES).map(([id,letra])=>{
-      const b=botao(letra,()=>{voz=id;guardado.gravar('voz',id);desenharControles();medir();recomecar()},id===voz?'marcado':'');
+      const b=botao(letra,()=>{voz=id;if(!minhaVoz)guardado.gravar('voz',id);desenharControles();medir();recomecar()},id===voz?'marcado':'');
       b.setAttribute('aria-label',VOZES[id].nome);b.setAttribute('aria-pressed',id===voz);return b;
     }));
     modo.textContent=OUVIR[ouvir];velocidade.textContent=ritmo+'%';
@@ -2363,7 +2383,8 @@ async function telaPeca(peca){
     const ultimo=pontos[pontos.length-1];
     pontos.push([dados.fim,Math.min(base.width,ultimo[1]+60)]);
     // Destaque da voz: da pauta dela até perto da pauta de baixo, para pegar a letra.
-    const pauta=partitura.querySelector(`g.pauta[data-v="${voz}"]`);
+    const pauta=partitura.querySelector(`g.pauta[data-v="${minhaVoz||voz}"]`);
+    realce.classList.toggle('minha',!!minhaVoz);
     if(pauta){
       const c=caixa(pauta),outras=[...partitura.querySelectorAll('g.pauta')].map(e=>caixa(e).top).filter(y=>y>c.bottom);
       const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
@@ -2644,10 +2665,10 @@ async function conectar(){
           return cantores;
         })().finally(()=>listando=null);
       },
-      async criar(nome){
+      async criar(nome,voz){
         const ref=F.doc(col('cantores')),codigo=novaChave(),lote=F.writeBatch(db);
-        lote.set(ref,{nome,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
-        await lote.commit();return{id:ref.id,nome,codigo,treinos:[]};
+        lote.set(ref,{nome,voz,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
+        await lote.commit();return{id:ref.id,nome,voz,codigo,treinos:[]};
       },
       // Gera um convite novo; o anterior do mesmo cantor deixa de valer.
       async convidar(c){

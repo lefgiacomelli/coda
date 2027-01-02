@@ -215,10 +215,10 @@ async function conectar(){
           return cantores;
         })().finally(()=>listando=null);
       },
-      async criar(nome){
+      async criar(nome,voz){
         const ref=F.doc(col('cantores')),codigo=novaChave(),lote=F.writeBatch(db);
-        lote.set(ref,{nome,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
-        await lote.commit();return{id:ref.id,nome,codigo,treinos:[]};
+        lote.set(ref,{nome,voz,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
+        await lote.commit();return{id:ref.id,nome,voz,codigo,treinos:[]};
       },
       // Gera um convite novo; o anterior do mesmo cantor deixa de valer.
       async convidar(c){

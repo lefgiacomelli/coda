@@ -192,3 +192,5 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .exercicio>.corpo{margin-top:auto}
 .resultado{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
 .resultado>button:first-of-type{margin-top:auto}
+.musica .realce.minha{background:rgba(128,128,128,.17)}
+.vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}

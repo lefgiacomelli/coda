@@ -204,6 +204,8 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .exercicio>.corpo{margin-top:auto}
 .resultado{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
 .resultado>button:first-of-type{margin-top:auto}
+.musica .realce.minha{background:rgba(128,128,128,.17)}
+.vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
 
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
@@ -1876,7 +1878,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 35 · nada aqui fica registrado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 36 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){

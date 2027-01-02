@@ -14,15 +14,16 @@ async function telaCantores(){
   guardarCopia();
   cantores.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const nome=h('input',{placeholder:'Nome do cantor',maxLength:60,required:true});
+  const vozNova=h('select',{required:true},h('option',{value:''},'Voz…'),Object.entries(VOZES).map(([id,v])=>h('option',{value:id},v.nome)));vozNova.ariaLabel='Voz';
   const ok=h('button',{type:'submit',className:'principal'},'Criar código');
   mostrar(h('h2',{},'Cantores'),
     cantores.length?cantores.map(c=>h('button',{type:'button',className:'cartao exercicio-item',onclick:()=>telaCantor(c)},
-      h('b',{},c.nome),h('small',{},c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias'))):aviso('Nenhum cantor ainda.'),
+      h('b',{},c.nome),h('small',{},(VOZES[c.voz]?.nome||'Sem voz definida')+' · '+(c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias')))):aviso('Nenhum cantor ainda.'),
     h('h2',{},'Novo cantor'),
     h('form',{onsubmit:async ev=>{
       ev.preventDefault();const n=nome.value.trim();if(!n)return;ok.disabled=true;
-      try{const c=await banco.criar(n);cantores.push(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
-    }},nome,ok),
+      try{const c=await banco.criar(n,vozNova.value);cantores.push(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
+    }},nome,vozNova,ok),
     botao('Atualizar os relatórios',()=>{listaDeCantores=null;telaCantores()},'link'));
 }
 
@@ -30,12 +31,25 @@ function telaCantor(c,aba='relatorio'){
   marcarAba('cantores');
   const sub=h('div',{className:'categorias'},[['relatorio','Relatório'],['trilha','Trilha'],['conta','Código']].map(([id,n])=>botao(n,()=>telaCantor(c,id),id===aba?'marcado':'')));
   const conteudo=aba==='trilha'?editorDeTrilha(c):aba==='conta'?contaDoCantor(c):relatorio(c.treinos,{meta:c.meta||4,nome:c.nome});
-  mostrar(botao('‹ Coro',telaCantores,'link'),h('h2',{},c.nome),botao('Ver o app como '+c.nome,()=>verComoCantor(c),'link'),sub,conteudo);telaDeDentro();
+  mostrar(botao('‹ Coro',telaCantores,'link'),h('h2',{},c.nome),botao('Ver o app como '+c.nome,()=>verComoCantor(c),'link'),vozNaConta(c),sub,conteudo);telaDeDentro();
+}
+
+// A voz fica no alto da página do cantor e é salva no toque.
+function vozNaConta(c){
+  const caixa=h('div',{}),estado=h('p',{className:'erro'});
+  const desenhar=()=>caixa.replaceChildren(h('div',{className:'linha-botoes vozes-cantor'},Object.entries(VOZES).map(([id,v])=>{
+    const b=botao(v.nome,async()=>{
+      const antes=c.voz;c.voz=id;estado.textContent='';desenhar();
+      try{await banco.salvar(c.id,{voz:id});guardarCopia()}
+      catch(e){console.error(e);c.voz=antes;estado.textContent='Não salvou a voz. Confira a internet.';desenhar()}
+    },c.voz===id?'marcado':'');b.setAttribute('aria-pressed',c.voz===id);return b;
+  })),!VOZES[c.voz]&&h('p',{className:'mute'},'Escolha a voz desta pessoa.')||'',estado);
+  desenhar();return caixa;
 }
 
 function editorDeTrilha(c){
   // Edita uma cópia; só grava no "Salvar".
-  const rascunho=c.rascunho||(c.rascunho={trilha:blocosValidos(c.trilha).map(b=>({...b})),meta:c.meta||4,voz:c.voz||''});
+  const rascunho=c.rascunho||(c.rascunho={trilha:blocosValidos(c.trilha).map(b=>({...b})),meta:c.meta||4});
   const salvo=h('p',{className:'mute'}),lista=h('div');
   const mudou=()=>{salvo.textContent='Alterações ainda não salvas.';salvo.className='erro'};
   const escolha=(opcoes,valor,aoMudar,rotulo)=>{
@@ -67,14 +81,13 @@ function editorDeTrilha(c){
   novo.onchange=()=>{if(!novo.value)return;rascunho.trilha.push({ex:novo.value,nivel:1,rodadas:exercicio(novo.value).rodadas,vezes:3});novo.value='';mudou();desenhar()};
   const salvar=botao('Salvar trilha',async()=>{
     salvar.disabled=true;salvo.className='mute';salvo.textContent='Salvando…';
-    const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta,voz:rascunho.voz};
+    const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta};
     try{await banco.salvar(c.id,dados);Object.assign(c,dados);delete c.rascunho;guardarCopia();salvo.textContent='Salvo. O cantor vê ao abrir o app.'}
     catch(e){console.error(e);salvo.className='erro';salvo.textContent='Não salvou. Confira a internet e tente de novo.'}
     salvar.disabled=false;
   },'principal');
   return[
     h('h3',{},'Meta de dias por semana'),escolha(numeros([1,2,3,4,5,6,7],''),rascunho.meta,v=>rascunho.meta=Number(v),'Meta de dias'),
-    h('h3',{},'Voz'),escolha([['','O cantor escolhe'],...Object.entries(VOZES).map(([id,v])=>[id,v.nome])],rascunho.voz,v=>rascunho.voz=v,'Voz'),
     h('h3',{},'Blocos, na ordem do treino'),lista,novo,
     botao('Usar a trilha inicial',()=>{rascunho.trilha=TRILHA_INICIAL.map(b=>({...b}));mudou();desenhar()},'link'),
     salvar,salvo];

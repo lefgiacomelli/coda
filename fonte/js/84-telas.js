@@ -59,9 +59,12 @@ function quemSimulo(){
   s.value=app.cantor.id;s.ariaLabel='Ver como';return s;
 }
 
-const vozEscolhida=()=>guardado.ler('voz',app.cantor?.voz||null);
+// A voz do cantor é a que o regente definiu. Sem definição (cadastros antigos), vale a escolha no aparelho.
+const vozDoCantor=()=>VOZES[app.cantor?.voz]?app.cantor.voz:null;
+const vozEscolhida=()=>vozDoCantor()||guardado.ler('voz',null);
 const ambiente=()=>({voz:VOZES[vozEscolhida()]||VOZES.soprano});
 function escolherVoz(depois){
+  if(vozDoCantor())return h('p',{},VOZES[vozDoCantor()].nome+' ',h('span',{className:'mute'},'· definida pelo regente'));
   const atual=vozEscolhida();
   return h('div',{className:'linha-botoes vozes'},Object.entries(VOZES).map(([id,v])=>
     botao(v.nome,()=>{guardado.gravar('voz',id);depois()},id===atual?'marcado':'')));

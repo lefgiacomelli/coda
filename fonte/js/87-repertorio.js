@@ -10,8 +10,8 @@ const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
 function telaRepertorio(){
   marcarAba('repertorio');
-  if(app.modo!=='regente')return mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
-  mostrar(PECAS.map(p=>h('button',{type:'button',className:'cartao',onclick:()=>telaPeca(p)},h('b',{},p.titulo,emValidacao()),h('small',{},p.sub))),
+  if(app.modo!=='regente'&&!app.simulando)return mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
+  mostrar(quemSimulo(),PECAS.map(p=>h('button',{type:'button',className:'cartao',onclick:()=>telaPeca(p)},h('b',{},p.titulo,!app.simulando&&emValidacao()),h('small',{},p.sub))),
     aviso('Abra a música e deite o celular.'));
 }
 
@@ -33,6 +33,8 @@ async function telaPeca(peca){
   try{const r=await fetch(`repertorio/${peca.id}.svg?v={{VERSAO}}`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
+  // A pauta da voz da própria pessoa fica marcada; ela pode ouvir as outras.
+  const minhaVoz=vozDoCantor();
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
   let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
@@ -57,7 +59,7 @@ async function telaPeca(peca){
 
   function desenharControles(){
     naipes.replaceChildren(...Object.entries(NAIPES).map(([id,letra])=>{
-      const b=botao(letra,()=>{voz=id;guardado.gravar('voz',id);desenharControles();medir();recomecar()},id===voz?'marcado':'');
+      const b=botao(letra,()=>{voz=id;if(!minhaVoz)guardado.gravar('voz',id);desenharControles();medir();recomecar()},id===voz?'marcado':'');
       b.setAttribute('aria-label',VOZES[id].nome);b.setAttribute('aria-pressed',id===voz);return b;
     }));
     modo.textContent=OUVIR[ouvir];velocidade.textContent=ritmo+'%';
@@ -76,7 +78,8 @@ async function telaPeca(peca){
     const ultimo=pontos[pontos.length-1];
     pontos.push([dados.fim,Math.min(base.width,ultimo[1]+60)]);
     // Destaque da voz: da pauta dela até perto da pauta de baixo, para pegar a letra.
-    const pauta=partitura.querySelector(`g.pauta[data-v="${voz}"]`);
+    const pauta=partitura.querySelector(`g.pauta[data-v="${minhaVoz||voz}"]`);
+    realce.classList.toggle('minha',!!minhaVoz);
     if(pauta){
       const c=caixa(pauta),outras=[...partitura.querySelectorAll('g.pauta')].map(e=>caixa(e).top).filter(y=>y>c.bottom);
       const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
