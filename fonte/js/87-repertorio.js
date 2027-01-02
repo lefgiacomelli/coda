@@ -94,10 +94,19 @@ function notasDaPartitura(svgEl){
 }
 
 async function telaPeca(peca){
-  let texto;
-  try{texto=await abrirCifrado(peca.arquivo)}
-  catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
-  const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
+  // Em comparação: o maestro escolhe entre a partitura pronta e a montada aqui, a partir do texto da peça.
+  const podeMontar=!!peca.texto&&app.modo==='regente'&&!app.simulando,montada=podeMontar&&guardado.ler('rep.desenho','')==='app';
+  let partitura,levou=0;
+  try{
+    if(montada){
+      const texto=await abrirCifrado(peca.texto);await carregarVerovio();
+      const t0=performance.now();partitura=await montarPartitura(texto);levou=Math.round(performance.now()-t0);
+    }else partitura=document.importNode(new DOMParser().parseFromString(await abrirCifrado(peca.arquivo),'image/svg+xml').documentElement,true);
+  }catch(e){
+    console.error(e);
+    if(montada)guardado.gravar('rep.desenho','');
+    return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso(montada?`Não deu para montar a partitura (${e.message}).`:'Sem conexão para abrir a partitura.'));
+  }
   // A pauta da voz da própria pessoa fica marcada; ela pode ouvir as outras.
   const minhaVoz=vozDoCantor();
   // Quais vozes a peça tem. "melodia" (uníssono, antífona) é de todos: vale sempre como a própria voz.
@@ -122,10 +131,12 @@ async function telaPeca(peca){
     const ids=Object.keys(OUVIR);ouvir=ids[(ids.indexOf(ouvir)+1)%ids.length];guardado.gravar('rep.ouvir',ouvir);desenharControles();recomecar()});
   const velocidade=botao('',()=>{const v=[60,75,90,100,115];ritmo=v[(v.indexOf(ritmo)+1)%v.length];guardado.gravar('rep.ritmo',ritmo);desenharControles();recomecar()});
   const somVoz=botao('Voz',()=>{const ia=!!tocando;pausar();comVoz=!comVoz;guardado.gravar('rep.som',comVoz?'voz':'');desenharControles();if(ia)comecar()});
+  const desenho=botao('Montada',()=>{fim();guardado.gravar('rep.desenho',montada?'':'app');telaPeca(peca)},montada?'marcado':'');
+  desenho.setAttribute('aria-pressed',montada);
   const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),
     botao('⏮',()=>{const ia=!!tocando;pausar();irPara(0);if(ia)comecar()}),tocar,
     botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>ehMinha(s.voz)&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)}),
-    atalhos,naipes,coro.length>1&&modo,velocidade,maestro&&somVoz);
+    atalhos,naipes,coro.length>1&&modo,velocidade,maestro&&somVoz,podeMontar&&desenho,montada&&h('small',{className:'mute'},`${levou} ms`));
   if(coro.length<2){ouvir='juntas';naipes.hidden=true}
   const tela=h('div',{className:'estudo'},barra,rolo,h('p',{className:'deitar mute'},'Deite o celular para ver mais música.'));
 
@@ -144,7 +155,7 @@ async function telaPeca(peca){
     const base=folha.getBoundingClientRect(),caixa=e=>e.getBoundingClientRect();
     const por=new Map();
     for(const n of dados.notas){
-      const x=caixa(n.g).left-base.left;
+      const x=caixa(n.g.querySelector('.notehead')||n.g).left-base.left; // na montada, a sílaba vem dentro da nota
       if(!por.has(n.t)||x<por.get(n.t))por.set(n.t,x);
       n.g.classList.toggle('outra',!ehMinha(n.voz));
     }
@@ -233,7 +244,7 @@ async function telaPeca(peca){
   const c=partitura.getBBox();
   partitura.setAttribute('viewBox',`${c.x-1} ${c.y-1} ${c.width+2} ${c.height+2}`);
   partitura.removeAttribute('width');partitura.removeAttribute('height');
-  partitura.style.maxHeight=`${(c.height+2)*8}px`; // peça de uma pauta só não vira letra gigante
+  partitura.style.maxHeight=`${(c.height+2)*(+partitura.dataset.escala||8)}px`; // peça de uma pauta só não vira letra gigante
   dados=notasDaPartitura(partitura);
   tocar.setAttribute('aria-label','Tocar');
   desenharControles();medir();
