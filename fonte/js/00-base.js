@@ -26,6 +26,9 @@ function pintar(parte='app'){
   document.querySelector('meta[name=theme-color]').content=tema==='escuro'?'#1a1716':'#fbf8f2';
 }
 
+// No iPhone, o ":active" (o botão que afunda no toque) só funciona com um ouvinte de toque.
+document.addEventListener('touchstart',()=>{},{passive:true});
+
 // ---------- Datas ----------
 const diaDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const diaAntes=(n,hoje=new Date())=>{const d=new Date(hoje);d.setDate(d.getDate()-n);return diaDe(d)};
