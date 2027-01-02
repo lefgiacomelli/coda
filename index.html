@@ -2058,7 +2058,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 27'));
+    h('p',{className:'mute'},'Versão 28'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2260,7 +2260,7 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=27`);if(!r.ok)throw 0;texto=await r.text()}
+  try{const r=await fetch(`repertorio/${peca.id}.svg?v=28`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
