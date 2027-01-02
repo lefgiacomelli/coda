@@ -71,7 +71,8 @@ GRAVADOR = r'''
          (for-each (lambda (grob)
                      (coda-linha "s" (if (ly:context? voz) (ly:context-id voz) "") (coda-q (coda-agora context))
                                  (coda-texto (ly:event-property (event-cause grob) 'text)) (if hifen 1 0)
-                                 (if (and estrofe (not (equal? estrofe numero))) (coda-texto estrofe) "")))
+                                 (if (and estrofe (not (equal? estrofe numero))) (coda-texto estrofe) "")
+                                 (coda-texto (ly:event-property (event-cause grob) 'fon ""))))
                    silabas)
          (if (pair? silabas) (set! numero estrofe))
          (set! silabas '())
@@ -176,7 +177,7 @@ def converter(sistema, peca):
         elif t == 'andamento': andamentos[f(l[1])] = (l[2] if len(l) > 2 else '', l[3] if len(l) > 3 else '')
         elif t == 'texto': textos.append((f(l[1]), l[2]))
         elif t == 's':
-            if l[1] in silabas: silabas[l[1]].append((f(l[2]), l[3], l[4] == '1', l[5] if len(l) > 5 else ''))
+            if l[1] in silabas: silabas[l[1]].append((f(l[2]), l[3], l[4] == '1', l[5] if len(l) > 5 else '', l[6] if len(l) > 6 else ''))
         elif t != 'fim' and l[1] in eventos:
             eventos[l[1]].append((f(l[2]), i, t, l[3:]))
     limites = sorted(c for c in comps if c < fim) + [fim]
@@ -245,7 +246,8 @@ def converter(sistema, peca):
         # letra: uma ficha por nota cantada, na ordem; "_" é nota sem sílaba nova
         if silabas[voz]:
             inicios = [m for m in sorted(por) if any(t == 'n' for t, _ in por[m])]
-            da = {m: (x, h, e) for m, x, h, e in silabas[voz]}
+            da = {m: (x, h, e) for m, x, h, e, _ in silabas[voz]}
+            som = {m: p.strip().replace(' ', '+') for m, *_, p in silabas[voz]}
             fora = [m for m in da if m not in set(inicios)]
             if fora:
                 print(f'ATENÇÃO: {voz}: {len(fora)} sílabas sem nota', file=sys.stderr)
@@ -256,6 +258,8 @@ def converter(sistema, peca):
                 x = x.strip().replace(' ', '+') or '+'   # recitação: várias palavras numa nota
                 fichas.append((f'{{{e}}}' if e else '') + x + ('-' if h else ''))
             saida.append(f'{SIGLA[voz].lower()}: ' + ' '.join(fichas))
+            if any(som.values()):   # a pronúncia, ficha a ficha com a letra
+                saida.append(f's{SIGLA[voz].lower()}: ' + ' '.join(som.get(m) or '_' for m in inicios))
     return '\n'.join(saida) + '\n'
 
 if __name__ == '__main__':

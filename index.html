@@ -2166,7 +2166,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 44'));
+    h('p',{className:'mute'},'Versão 45'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2438,7 +2438,7 @@ function criarCantor(notas,silabas,bpm,aoFalhar){
   const lingua=linguaDe(silabas.map(s=>s.x)),prontos=new Map(),feitos=new Map();
   let trabalhador=null,sessao=null;
   function ligar(){
-    trabalhador=new Worker('voz.js?v=44');
+    trabalhador=new Worker('voz.js?v=45');
     trabalhador.onerror=e=>{console.error(e.message);aoFalhar()};
     trabalhador.onmessage=({data:{id,y,erro}})=>{
       if(erro){console.error(erro);return aoFalhar()}
@@ -2679,7 +2679,7 @@ const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
 const chaveDoAcervo=()=>guardado.ler('acervo.chave','');
 async function abrirCifrado(arquivo){
-  const r=await fetch(`acervo/${arquivo}?v=44`);if(!r.ok)throw new Error('rede');
+  const r=await fetch(`acervo/${arquivo}?v=45`);if(!r.ok)throw new Error('rede');
   const dados=await r.arrayBuffer();
   const resumo=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(chaveDoAcervo().toUpperCase().replace(/[^A-Z0-9]/g,'')));
   const chave=await crypto.subtle.importKey('raw',resumo,'AES-GCM',false,['decrypt']);
@@ -2967,7 +2967,7 @@ async function telaPeca(peca){
 // linha de notas "M: compasso | compasso" em notação do LilyPond (c' = dó central; x = sem haste; s*n =
 // silêncio de n semínimas; - = voz ausente) e uma de letra "m: sí- la- ba _" (uma ficha por nota; _ = sem
 // sílaba; + = espaço; {1.} = número da estrofe). Pronúncia (X-SAMPA): linhas "sm:", "ss:"... ficha a ficha
-// com as da letra (+ = espaço); cada sílaba sai com data-f. converter.py ainda não as gera.
+// com as da letra (+ = espaço); cada sílaba sai com data-f. converter.py as gera a partir das letras ...Fon.
 const VOZ_DA_SIGLA={M:'melodia',S:'soprano',C:'contralto',T:'tenor',B:'baixo'};
 const CLAVES={melodia:'clef.shape="G" clef.line="2"',soprano:'clef.shape="G" clef.line="2"',contralto:'clef.shape="G" clef.line="2"',
   tenor:'clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below"',baixo:'clef.shape="F" clef.line="4"'};

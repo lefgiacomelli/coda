@@ -8,7 +8,7 @@
 // linha de notas "M: compasso | compasso" em notação do LilyPond (c' = dó central; x = sem haste; s*n =
 // silêncio de n semínimas; - = voz ausente) e uma de letra "m: sí- la- ba _" (uma ficha por nota; _ = sem
 // sílaba; + = espaço; {1.} = número da estrofe). Pronúncia (X-SAMPA): linhas "sm:", "ss:"... ficha a ficha
-// com as da letra (+ = espaço); cada sílaba sai com data-f. converter.py ainda não as gera.
+// com as da letra (+ = espaço); cada sílaba sai com data-f. converter.py as gera a partir das letras ...Fon.
 const VOZ_DA_SIGLA={M:'melodia',S:'soprano',C:'contralto',T:'tenor',B:'baixo'};
 const CLAVES={melodia:'clef.shape="G" clef.line="2"',soprano:'clef.shape="G" clef.line="2"',contralto:'clef.shape="G" clef.line="2"',
   tenor:'clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below"',baixo:'clef.shape="F" clef.line="4"'};
