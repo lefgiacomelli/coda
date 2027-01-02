@@ -97,7 +97,8 @@ function editorDeTrilha(c){
 const mensagemDoConvite=numero=>['Oi! Este é o app de treino do coro.','',
   '1. Abra este link no Safari:',location.origin+location.pathname,'',
   '2. Ponha o app na Tela de Início, como a página ensina, e abra pelo ícone.','',
-  '3. Entre com o código abaixo. Ele vale por 2 dias e só funciona uma vez.',numero].join('\n');
+  '3. Entre com o código abaixo. Ele vale por 2 dias e só funciona uma vez.',numero,
+  ...(chaveDoAcervo()?['','4. Para as músicas: na aba Repertório, cole a chave abaixo. É só uma vez.',chaveDoAcervo()]:[])].join('\n');
 // O Safari só deixa copiar no próprio toque; por isso o texto vai como promessa.
 function copiarDepois(texto){
   if(window.ClipboardItem&&navigator.clipboard?.write)

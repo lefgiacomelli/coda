@@ -180,7 +180,7 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .grupo-botoes{display:flex;gap:4px;margin-left:auto}
 .grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-.musica{position:relative;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
+.musica{position:relative;display:flex;align-items:center;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
 .musica svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
 .musica svg text{font-family:"EB Garamond",Georgia,serif}
 .musica .n.outra{opacity:.5}
@@ -206,6 +206,8 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .resultado>button:first-of-type{margin-top:auto}
 .musica .realce.minha{background:rgba(128,128,128,.17)}
 .vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
+.peca{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;padding:8px 10px;font-size:15px}
+.filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.filtros select{padding:10px 6px;font-size:15px}
 
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
@@ -1878,7 +1880,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 36 · nada aqui fica registrado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 37 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){

@@ -2,7 +2,7 @@
 // "app" é preenchido na entrada: {modo:'cantor'|'regente', cantor, treinos, registrar(reg), sair()}.
 // "liberados": exercícios que o maestro já validou; os outros estão em validação e o cantor não vê.
 // "simulando": o maestro olhando o app como um cantor (nada é gravado).
-const app={modo:null,cantor:null,treinos:[],aba:null,liberados:[],simulando:false};
+const app={modo:null,cantor:null,treinos:[],aba:null,liberados:[],repertorio:[],simulando:false};
 const liberado=id=>app.liberados.includes(id);
 const visivel=id=>app.modo==='regente'||liberado(id);
 const emValidacao=()=>{const i=h('span',{className:'validar'},'!');i.setAttribute('role','img');i.setAttribute('aria-label','em validação');return i};

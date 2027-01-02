@@ -25,8 +25,8 @@ const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 const semCarimbo=ts=>ts.map(t=>({...t,quando:instante(t)?.toISOString()||null}));
 function guardarCopia(){
   if(app.simulando)return;
-  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',liberados:app.liberados,cantor:app.cantor,treinos:semCarimbo(app.treinos)});
-  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',liberados:app.liberados,cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
+  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',liberados:app.liberados,repertorio:app.repertorio,cantor:app.cantor,treinos:semCarimbo(app.treinos)});
+  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',liberados:app.liberados,repertorio:app.repertorio,cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
 }
 const apagarCopia=()=>{guardado.apagar('copia');guardado.apagar('fila')};
 
@@ -49,10 +49,10 @@ function recuperarRascunho(){
 let ligarSaida,ligarBanco;
 const saidaPronta=new Promise(ok=>ligarSaida=ok),bancoPronto=new Promise(ok=>ligarBanco=ok);
 const sairDaConta=()=>saidaPronta.then(sair=>sair());
-const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','convidar','desconectar','remover','liberar'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
+const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','convidar','desconectar','remover','liberar','escolher'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
 
 function abrirDaCopia(c){
-  app.sair=sairDaConta;app.liberados=c.liberados||[];
+  app.sair=sairDaConta;app.liberados=c.liberados||[];app.repertorio=c.repertorio||[];
   if(c.modo==='regente'){
     app.modo='regente';banco=bancoDoRegente;listaDeCantores=c.cantores;
     abas();telaCantores();
@@ -89,6 +89,8 @@ async function conectar(){
   // A lista do que já foi validado fica em codigos/_exercicios: as regras já deixam quem entrou ler e só o maestro
   // gravar, e um código digitado nunca tem "_".
   const lerLiberados=async()=>(await F.getDoc(doc('codigos','_exercicios'))).data()?.liberados||[];
+  // As músicas que o maestro pôs para o coro, no mesmo molde.
+  const lerRepertorio=async()=>(await F.getDoc(doc('codigos','_repertorio'))).data()?.pecas||[];
   const sair=()=>U.signOut(auth).then(()=>{apagarCopia();location.reload()});
   ligarSaida(sair);
   // Coletas: só o cantor de verdade envia (o maestro simulando não). Sem internet, o Firestore envia depois.
@@ -147,16 +149,16 @@ async function conectar(){
       const id=s.data().cantorId;
       enviarFila=()=>{const fila=guardado.ler('fila',[]);guardado.apagar('fila');fila.forEach(({cantorId,...reg})=>gravarTreino(cantorId,reg))};
       enviarFila();
-      let dados,treinos,liberados,antes;
+      let dados,treinos,liberados,repertorio,antes;
       do{
         antes=feitosAgora;
-        const [c,ts,ls]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id),lerLiberados()]);
-        dados=c.data();treinos=ts;liberados=ls;
+        const [c,ts,ls,rp]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id),lerLiberados(),lerRepertorio()]);
+        dados=c.data();treinos=ts;liberados=ls;repertorio=rp;
       }while(antes!==feitosAgora);
       if(!dados)return entrar(negado);
-      const retrato=()=>JSON.stringify([app.cantor,app.liberados,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
+      const retrato=()=>JSON.stringify([app.cantor,app.liberados,app.repertorio,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
       const antigo=naTela?retrato():null;
-      app.modo='cantor';app.liberados=liberados;app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
+      app.modo='cantor';app.liberados=liberados;app.repertorio=repertorio;app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
       guardarCopia();
       if(!naTela){recuperarRascunho();abas();return telaHoje()}
       if(retrato()===antigo||document.body.classList.contains('em-exercicio'))return;
@@ -187,7 +189,7 @@ async function conectar(){
         return mostrar(h('p',{},'Esta conta não é de maestro.'),botao('Sair',sair,'principal'));
     }catch(e){if(naTela)return console.error(e);return falhouAqui(e,inicioRegente)}
     app.sair=sair;if(!app.simulando)app.modo='regente';
-    try{app.liberados=await lerLiberados()}catch(e){console.error(e)}
+    try{[app.liberados,app.repertorio]=await Promise.all([lerLiberados(),lerRepertorio()])}catch(e){console.error(e)}
     // Um número de quatro algarismos pode repetir: sorteia até achar um que ninguém usa.
     const numeroLivre=async()=>{let c;do c=novoNumero();while((await F.getDoc(doc('codigos',c))).exists());return c};
     // Todos os convites guardados, por cantor.
@@ -195,6 +197,7 @@ async function conectar(){
     let listando=null;
     banco={
       liberar:ids=>F.setDoc(doc('codigos','_exercicios'),{liberados:ids}),
+      escolher:ids=>F.setDoc(doc('codigos','_repertorio'),{pecas:ids}),
       // Um pedido de cada vez, para a troca de códigos antigos não rodar em dobro.
       listar(){
         return listando||=(async()=>{

@@ -13,7 +13,8 @@ o app tira dali o cursor e o som. Precisa de LilyPond 2.24 e da fonte Magistra i
 A letra sai em EB Garamond (a mesma de letras/): onde não houver a Garamond do Windows,
 aponte o nome "Garamond" para ela no fontconfig, senão o espaçamento da letra sai errado.
 
-O repositório da Coda é público: só entram aqui peças em domínio público ou de exemplo.
+Rodado direto, grava o SVG em claro, para conferir: NÃO publique essa saída. O repositório da Coda é
+público; o que vai ao ar é o cifrado, feito por acervo.py.
 """
 import pathlib, re, subprocess, sys
 
@@ -36,8 +37,11 @@ ANTES = r'''
 
 DEPOIS = r'''
 %% peças com estrofes empilhadas (letra, letraII...): repete a música, uma estrofe por vez
+%% na antífona com salmo, a letra da melodia é a do refrão
+#(if (and (var 'letraRefrao) (not (var 'letraMelodia)))
+     (ly:parser-define! 'letraMelodia (var 'letraRefrao)))
 #(let ((nomes (filter var '(letra letraII letraIII letraIV letraV letraVI)))
-       (vozes (filter var '(soprano contralto tenor baixo))))
+       (vozes (filter var '(melodia soprano contralto tenor baixo))))
    (if (> (length nomes) 1)
        (let* ((n (length nomes))
               (len (seminimas (var (car vozes))))
@@ -58,7 +62,7 @@ DEPOIS = r'''
               (comum (juntar var)))
          (set! estudo-partes (map (lambda (i) (cons (number->string (+ i 1)) (* i len))) (iota n)))
          (for-each (lambda (nome) (if (var nome) (ly:parser-define! nome (repetir (var nome)))))
-                   '(soprano contralto tenor baixo cifras marcas))
+                   '(melodia soprano contralto tenor baixo cifras marcas))
          (ly:parser-define! 'letra comum)
          (for-each (lambda (par)
                      (ly:parser-define! (string->symbol (string-append "letra" (string-capitalize (symbol->string (car par)))))
@@ -138,17 +142,19 @@ MARCAS = r'''
 }
 '''
 
-def main(sistema, canto, saida, partes=''):
+def gerar_svg(sistema, canto, partes=''):
+    """Devolve o SVG de estudo de um canto do sistema e a lista de avisos."""
     sistema = pathlib.Path(sistema).resolve()
     sys.path.insert(0, str(sistema / 'gerador'))
     import gerar
     meta = gerar.ler_meta(canto)
-    ly = gerar.montar_ly(meta, 'coro-quatro-pautas', None, None, None, avulsa=False,
+    ly = gerar.montar_ly(meta, 'coro-quatro-pautas', None, None, None, avulsa=False,  # o modelo é trocado abaixo
                          sem_titulo=True, quebras=False, estilo='finale')
     linhas = ly.rstrip('\n').split('\n')
     fonte = gerar.ly_path(meta['pasta'] / meta.get('fonte', 'musica.ily'))
     i = linhas.index(f'\\include "{fonte}"')   # ANTES entra antes do conteúdo; DEPOIS e MARCAS, antes do modelo
-    antes, conteudo, modelo = '\n'.join(linhas[:i]), '\n'.join(linhas[i:-1]), linhas[-1]
+    antes, conteudo = '\n'.join(linhas[:i]), '\n'.join(linhas[i:-1])
+    modelo = f'\\include "{gerar.ly_path(pathlib.Path(__file__).parent / "estudo.ily")}"'
     pasta = sistema / 'saida' / canto
     pasta.mkdir(parents=True, exist_ok=True)
     arq = pasta / 'estudo.ly'
@@ -163,13 +169,20 @@ def main(sistema, canto, saida, partes=''):
     svg = re.sub(r'<a [^>]*textedit:[^>]*>\s*|\s*</a>', '', svg)
     svg = re.sub(r'<style.*?</style>', '', svg, flags=re.S)
     # cada parte tem de começar com uma sílaba por voz que canta ali; senão a letra escorregou
+    avisos = []
     for parte in filter(None, partes.split(',')):
         nome, t = parte.split('=')
         notas = len(set(re.findall(rf'data-v="(\w+)" data-t="{float(t)}"', svg)))
         silabas = svg.count(f'class="s" data-t="{float(t)}"')
         if silabas < notas:
-            print(f'ATENÇÃO: parte {nome} (semínima {t}): {notas} vozes cantam e há {silabas} sílabas. Confira a letra.')
-    svg = svg.replace('<svg ', f'<svg data-partes="{partes}" ', 1)
+            avisos.append(f'parte {nome} (semínima {t}): {notas} vozes cantam e há {silabas} sílabas')
+    return svg.replace('<svg ', f'<svg data-partes="{partes}" ', 1), avisos
+
+def main(sistema, canto, saida, partes=''):
+    svg, avisos = gerar_svg(sistema, canto, partes)
+    for a in avisos:
+        print('ATENÇÃO:', a, '- confira a letra.')
+    (pathlib.Path(__file__).resolve().parent.parent / "repertorio").mkdir(exist_ok=True)
     destino = pathlib.Path(__file__).resolve().parent.parent / 'repertorio' / f'{saida}.svg'
     destino.write_text(svg, encoding='utf-8')
     print(destino, len(svg), 'bytes;', svg.count('class="n"'), 'notas')

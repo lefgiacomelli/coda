@@ -180,7 +180,7 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .grupo-botoes{display:flex;gap:4px;margin-left:auto}
 .grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-.musica{position:relative;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
+.musica{position:relative;display:flex;align-items:center;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
 .musica svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
 .musica svg text{font-family:"EB Garamond",Georgia,serif}
 .musica .n.outra{opacity:.5}
@@ -206,6 +206,8 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .resultado>button:first-of-type{margin-top:auto}
 .musica .realce.minha{background:rgba(128,128,128,.17)}
 .vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
+.peca{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;padding:8px 10px;font-size:15px}
+.filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.filtros select{padding:10px 6px;font-size:15px}
 </style></head>
 <body>
 <main id="instala" hidden>
@@ -1852,7 +1854,7 @@ function relatorio(treinos,{meta=4,nome=''}={}){
 // "app" é preenchido na entrada: {modo:'cantor'|'regente', cantor, treinos, registrar(reg), sair()}.
 // "liberados": exercícios que o maestro já validou; os outros estão em validação e o cantor não vê.
 // "simulando": o maestro olhando o app como um cantor (nada é gravado).
-const app={modo:null,cantor:null,treinos:[],aba:null,liberados:[],simulando:false};
+const app={modo:null,cantor:null,treinos:[],aba:null,liberados:[],repertorio:[],simulando:false};
 const liberado=id=>app.liberados.includes(id);
 const visivel=id=>app.modo==='regente'||liberado(id);
 const emValidacao=()=>{const i=h('span',{className:'validar'},'!');i.setAttribute('role','img');i.setAttribute('aria-label','em validação');return i};
@@ -2082,7 +2084,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 36'));
+    h('p',{className:'mute'},'Versão 37'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2255,7 +2257,8 @@ function editorDeTrilha(c){
 const mensagemDoConvite=numero=>['Oi! Este é o app de treino do coro.','',
   '1. Abra este link no Safari:',location.origin+location.pathname,'',
   '2. Ponha o app na Tela de Início, como a página ensina, e abra pelo ícone.','',
-  '3. Entre com o código abaixo. Ele vale por 2 dias e só funciona uma vez.',numero].join('\n');
+  '3. Entre com o código abaixo. Ele vale por 2 dias e só funciona uma vez.',numero,
+  ...(chaveDoAcervo()?['','4. Para as músicas: na aba Repertório, cole a chave abaixo. É só uma vez.',chaveDoAcervo()]:[])].join('\n');
 // O Safari só deixa copiar no próprio toque; por isso o texto vai como promessa.
 function copiarDepois(texto){
   if(window.ClipboardItem&&navigator.clipboard?.write)
@@ -2306,18 +2309,82 @@ function contaDoCantor(c){
 // ---------- Repertório ----------
 // Cada peça é uma partitura de uma linha só, gerada por ferramentas/partitura.py: o SVG traz em
 // cada nota a voz, o momento e a duração (em semínimas), a altura e o andamento. O cursor e o som saem dali.
-// O repositório é público: aqui só peça em domínio público ou de exemplo.
-const PECAS=[
-  {id:'ave-verum',titulo:'Ave verum corpus',sub:'harmonização de exemplo'}
-];
+// O repositório é público e o acervo tem harmonizações protegidas: ferramentas/acervo.py publica tudo cifrado
+// em acervo/. A chave não está no repositório nem no banco: o maestro a cola e a manda aos cantores.
+// Quais peças o coro vê fica em codigos/_repertorio (só os nomes internos).
 const NAIPES={soprano:'S',contralto:'C',tenor:'T',baixo:'B'};
 const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
-function telaRepertorio(){
+const chaveDoAcervo=()=>guardado.ler('acervo.chave','');
+async function abrirCifrado(arquivo){
+  const r=await fetch(`acervo/${arquivo}?v=37`);if(!r.ok)throw new Error('rede');
+  const dados=await r.arrayBuffer();
+  const resumo=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(chaveDoAcervo().toUpperCase().replace(/[^A-Z0-9]/g,'')));
+  const chave=await crypto.subtle.importKey('raw',resumo,'AES-GCM',false,['decrypt']);
+  const claro=await crypto.subtle.decrypt({name:'AES-GCM',iv:dados.slice(0,12)},chave,dados.slice(12)); // chave errada: falha aqui
+  return new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+const filtro={busca:'',momento:'',formacao:'',autor:'',coro:false};
+let indiceDoAcervo=null;
+
+function pedirChave(erro){
+  const campo=h('input',{placeholder:'Chave do repertório',autocapitalize:'characters',autocomplete:'off',spellcheck:false});
+  mostrar(quemSimulo(),h('form',{onsubmit:ev=>{ev.preventDefault();if(!campo.value.trim())return;guardado.gravar('acervo.chave',campo.value.trim());indiceDoAcervo=null;telaRepertorio()}},
+    aviso(app.modo==='regente'?'Cole a chave do repertório. É só uma vez neste aparelho.':'Cole a chave do repertório que o maestro mandou. É só uma vez.'),
+    campo,erro&&h('p',{className:'erro'},erro),h('button',{type:'submit',className:'principal'},'Abrir o repertório')));
+}
+
+async function telaRepertorio(){
   marcarAba('repertorio');
-  if(app.modo!=='regente'&&!app.simulando)return mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
-  mostrar(quemSimulo(),PECAS.map(p=>h('button',{type:'button',className:'cartao',onclick:()=>telaPeca(p)},h('b',{},p.titulo,!app.simulando&&emValidacao()),h('small',{},p.sub))),
-    aviso('Abra a música e deite o celular.'));
+  const maestro=app.modo==='regente'&&!app.simulando;
+  if(!maestro&&!app.repertorio.length)return mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
+  if(!chaveDoAcervo())return pedirChave();
+  if(!indiceDoAcervo){
+    mostrar(quemSimulo(),aviso('Abrindo…'));
+    try{indiceDoAcervo=JSON.parse(await abrirCifrado('indice.bin'))}
+    catch(e){
+      console.error(e);if(app.aba!=='repertorio')return;
+      return e.name==='OperationError'?pedirChave('A chave não confere.'):mostrar(quemSimulo(),aviso('Sem conexão para abrir o repertório.'),botao('Tentar de novo',telaRepertorio,'largo'));
+    }
+    if(app.aba!=='repertorio')return;
+  }
+  const noCoro=p=>app.repertorio.includes(p.id);
+  const todas=maestro?indiceDoAcervo:indiceDoAcervo.filter(noCoro);
+  const lista=h('div',{});
+  const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function desenhar(){
+    const q=semAcento(filtro.busca);
+    const vistas=todas.filter(p=>(!q||semAcento(p.titulo+' '+p.autor).includes(q))&&(!filtro.momento||p.momento===filtro.momento)
+      &&(!filtro.formacao||p.formacao===filtro.formacao)&&(!filtro.autor||p.autores.includes(filtro.autor))&&(!maestro||!filtro.coro||noCoro(p)));
+    lista.replaceChildren(aviso(`${vistas.length} ${vistas.length===1?'música':'músicas'}`+(maestro?` · ${app.repertorio.length} no coro`:'')),
+      ...vistas.map(p=>h('div',{className:'peca'},
+        h('button',{type:'button',className:'cartao',onclick:()=>telaPeca(p)},h('b',{},p.titulo),
+          h('small',{},[p.autor,p.formacao,maestro&&p.revisar&&'a conferir'].filter(Boolean).join(' · '))),
+        maestro&&escolha(p))));
+  }
+  function escolha(p){
+    const b=botao(noCoro(p)?'✓ Coro':'+ Coro',async()=>{
+      const nova=noCoro(p)?app.repertorio.filter(x=>x!==p.id):[...app.repertorio,p.id];
+      b.disabled=true;
+      try{await banco.escolher(nova);app.repertorio=nova;guardarCopia();desenhar()}
+      catch(e){console.error(e);b.disabled=false;b.textContent='Falhou'}
+    },noCoro(p)?'marcado':'');
+    b.setAttribute('aria-pressed',noCoro(p));return b;
+  }
+  const escolher=(campo,rotulo,valores)=>{
+    const s=h('select',{onchange:ev=>{filtro[campo]=ev.target.value;desenhar()}},h('option',{value:''},rotulo),[...new Set(valores)].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(v=>h('option',{value:v},v)));
+    s.value=filtro[campo];if(s.value!==filtro[campo])filtro[campo]='';s.ariaLabel=rotulo;return s;
+  };
+  const busca=h('input',{type:'search',placeholder:'Buscar',value:filtro.busca,oninput:ev=>{filtro.busca=ev.target.value;desenhar()}});
+  const so=h('input',{type:'checkbox',checked:filtro.coro,onchange:ev=>{filtro.coro=ev.target.checked;desenhar()}});
+  const copiar=botao('Copiar a chave para os cantores',async()=>{
+    try{await navigator.clipboard.writeText(chaveDoAcervo());copiar.textContent='Copiada'}catch{copiar.textContent=chaveDoAcervo()}
+  },'link');
+  mostrar(quemSimulo(),(maestro||todas.length>5)&&[busca,h('div',{className:'filtros'},
+      escolher('momento','Momento',todas.map(p=>p.momento)),escolher('formacao','Formação',todas.map(p=>p.formacao)),escolher('autor','Autor',todas.flatMap(p=>p.autores))),
+    maestro&&h('label',{},so,'Só as do coro')],lista,maestro&&copiar,aviso('Abra a música e deite o celular.'));
+  desenhar();
 }
 
 // Lê as notas do SVG já na tela e junta as ligadas.
@@ -2335,12 +2402,14 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=36`);if(!r.ok)throw 0;texto=await r.text()}
+  try{texto=await abrirCifrado(peca.arquivo)}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
   // A pauta da voz da própria pessoa fica marcada; ela pode ouvir as outras.
   const minhaVoz=vozDoCantor();
-  let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
+  // Quais vozes a peça tem. "melodia" (uníssono, antífona) é de todos: vale sempre como a própria voz.
+  const presentes=new Set([...partitura.querySelectorAll('g.n')].map(g=>g.dataset.v)),coro=Object.keys(NAIPES).filter(v=>presentes.has(v));
+  let voz=coro.includes(vozEscolhida())?vozEscolhida():coro[0]||'melodia',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
   let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
   const realce=h('i',{className:'realce'}),cursor=h('i',{className:'cursor'}),
@@ -2358,17 +2427,19 @@ async function telaPeca(peca){
   const velocidade=botao('',()=>{const v=[60,75,90,100,115];ritmo=v[(v.indexOf(ritmo)+1)%v.length];guardado.gravar('rep.ritmo',ritmo);desenharControles();recomecar()});
   const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),
     botao('⏮',()=>{const ia=!!tocando;pausar();irPara(0);if(ia)comecar()}),tocar,
-    botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>s.voz===voz&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)}),
-    atalhos,naipes,modo,velocidade);
+    botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>ehMinha(s.voz)&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)}),
+    atalhos,naipes,coro.length>1&&modo,velocidade);
+  if(coro.length<2){ouvir='juntas';naipes.hidden=true}
   const tela=h('div',{className:'estudo'},barra,rolo,h('p',{className:'deitar mute'},'Deite o celular para ver mais música.'));
 
   function desenharControles(){
-    naipes.replaceChildren(...Object.entries(NAIPES).map(([id,letra])=>{
-      const b=botao(letra,()=>{voz=id;if(!minhaVoz)guardado.gravar('voz',id);desenharControles();medir();recomecar()},id===voz?'marcado':'');
+    naipes.replaceChildren(...coro.map(id=>{
+      const b=botao(NAIPES[id],()=>{voz=id;if(!minhaVoz)guardado.gravar('voz',id);desenharControles();medir();recomecar()},id===voz?'marcado':'');
       b.setAttribute('aria-label',VOZES[id].nome);b.setAttribute('aria-pressed',id===voz);return b;
     }));
     modo.textContent=OUVIR[ouvir];velocidade.textContent=ritmo+'%';
   }
+  const ehMinha=v=>v===voz||v==='melodia';
   const segPorTempo=()=>60/(dados.bpm*ritmo/100);
   // Posições na tela: um ponto por momento em que alguma nota começa.
   function medir(){
@@ -2377,15 +2448,16 @@ async function telaPeca(peca){
     for(const n of dados.notas){
       const x=caixa(n.g).left-base.left;
       if(!por.has(n.t)||x<por.get(n.t))por.set(n.t,x);
-      n.g.classList.toggle('outra',n.voz!==voz);
+      n.g.classList.toggle('outra',!ehMinha(n.voz));
     }
     pontos=[...por].sort((a,b)=>a[0]-b[0]);
     const ultimo=pontos[pontos.length-1];
     pontos.push([dados.fim,Math.min(base.width,ultimo[1]+60)]);
     // Destaque da voz: da pauta dela até perto da pauta de baixo, para pegar a letra.
-    const pauta=partitura.querySelector(`g.pauta[data-v="${minhaVoz||voz}"]`);
-    realce.classList.toggle('minha',!!minhaVoz);
-    if(pauta){
+    realce.style.cssText='';
+    const marcada=presentes.has(minhaVoz)?minhaVoz:voz,pauta=partitura.querySelector(`g.pauta[data-v="${marcada}"]`);
+    realce.classList.toggle('minha',marcada===minhaVoz);
+    if(pauta&&partitura.querySelectorAll('g.pauta').length>1){
       const c=caixa(pauta),outras=[...partitura.querySelectorAll('g.pauta')].map(e=>caixa(e).top).filter(y=>y>c.bottom);
       const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
       realce.style.cssText=`top:${de-base.top}px;height:${ate-de}px`;
@@ -2407,7 +2479,7 @@ async function telaPeca(peca){
     const de=inicio,s=segPorTempo();
     for(const n of dados.sons){
       if(n.t+n.d<=de+1e-3)continue;
-      const minha=n.voz===voz;
+      const minha=ehMinha(n.voz);
       if(ouvir==='so'&&!minha||ouvir==='sem'&&minha)continue;
       const t=Math.max(n.t,de);
       nota(n.midi,(t-de)*s,(n.t+n.d-t)*s*.98,minha?.3:ouvir==='juntas'?.11:.16);
@@ -2442,6 +2514,7 @@ async function telaPeca(peca){
   const c=partitura.getBBox();
   partitura.setAttribute('viewBox',`${c.x-1} ${c.y-1} ${c.width+2} ${c.height+2}`);
   partitura.removeAttribute('width');partitura.removeAttribute('height');
+  partitura.style.maxHeight=`${(c.height+2)*8}px`; // peça de uma pauta só não vira letra gigante
   dados=notasDaPartitura(partitura);
   tocar.setAttribute('aria-label','Tocar');
   desenharControles();medir();
@@ -2475,8 +2548,8 @@ const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 const semCarimbo=ts=>ts.map(t=>({...t,quando:instante(t)?.toISOString()||null}));
 function guardarCopia(){
   if(app.simulando)return;
-  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',liberados:app.liberados,cantor:app.cantor,treinos:semCarimbo(app.treinos)});
-  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',liberados:app.liberados,cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
+  if(app.modo==='cantor')guardado.gravar('copia',{modo:'cantor',liberados:app.liberados,repertorio:app.repertorio,cantor:app.cantor,treinos:semCarimbo(app.treinos)});
+  else if(app.modo==='regente'&&listaDeCantores)guardado.gravar('copia',{modo:'regente',liberados:app.liberados,repertorio:app.repertorio,cantores:listaDeCantores.map(c=>({...c,rascunho:undefined,treinos:semCarimbo(c.treinos)}))});
 }
 const apagarCopia=()=>{guardado.apagar('copia');guardado.apagar('fila')};
 
@@ -2499,10 +2572,10 @@ function recuperarRascunho(){
 let ligarSaida,ligarBanco;
 const saidaPronta=new Promise(ok=>ligarSaida=ok),bancoPronto=new Promise(ok=>ligarBanco=ok);
 const sairDaConta=()=>saidaPronta.then(sair=>sair());
-const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','convidar','desconectar','remover','liberar'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
+const bancoDoRegente=Object.fromEntries(['listar','criar','salvar','convidar','desconectar','remover','liberar','escolher'].map(n=>[n,(...a)=>bancoPronto.then(b=>b[n](...a))]));
 
 function abrirDaCopia(c){
-  app.sair=sairDaConta;app.liberados=c.liberados||[];
+  app.sair=sairDaConta;app.liberados=c.liberados||[];app.repertorio=c.repertorio||[];
   if(c.modo==='regente'){
     app.modo='regente';banco=bancoDoRegente;listaDeCantores=c.cantores;
     abas();telaCantores();
@@ -2539,6 +2612,8 @@ async function conectar(){
   // A lista do que já foi validado fica em codigos/_exercicios: as regras já deixam quem entrou ler e só o maestro
   // gravar, e um código digitado nunca tem "_".
   const lerLiberados=async()=>(await F.getDoc(doc('codigos','_exercicios'))).data()?.liberados||[];
+  // As músicas que o maestro pôs para o coro, no mesmo molde.
+  const lerRepertorio=async()=>(await F.getDoc(doc('codigos','_repertorio'))).data()?.pecas||[];
   const sair=()=>U.signOut(auth).then(()=>{apagarCopia();location.reload()});
   ligarSaida(sair);
   // Coletas: só o cantor de verdade envia (o maestro simulando não). Sem internet, o Firestore envia depois.
@@ -2597,16 +2672,16 @@ async function conectar(){
       const id=s.data().cantorId;
       enviarFila=()=>{const fila=guardado.ler('fila',[]);guardado.apagar('fila');fila.forEach(({cantorId,...reg})=>gravarTreino(cantorId,reg))};
       enviarFila();
-      let dados,treinos,liberados,antes;
+      let dados,treinos,liberados,repertorio,antes;
       do{
         antes=feitosAgora;
-        const [c,ts,ls]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id),lerLiberados()]);
-        dados=c.data();treinos=ts;liberados=ls;
+        const [c,ts,ls,rp]=await Promise.all([F.getDoc(doc('cantores',id)),lerTreinos(id),lerLiberados(),lerRepertorio()]);
+        dados=c.data();treinos=ts;liberados=ls;repertorio=rp;
       }while(antes!==feitosAgora);
       if(!dados)return entrar(negado);
-      const retrato=()=>JSON.stringify([app.cantor,app.liberados,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
+      const retrato=()=>JSON.stringify([app.cantor,app.liberados,app.repertorio,semCarimbo(app.treinos).map(t=>[t.ex,t.nivel,t.dia,t.acertos,t.total,t.seg])]);
       const antigo=naTela?retrato():null;
-      app.modo='cantor';app.liberados=liberados;app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
+      app.modo='cantor';app.liberados=liberados;app.repertorio=repertorio;app.cantor={...dados,id};app.treinos=treinos;app.sair=sair;app.registrar=registrar;
       guardarCopia();
       if(!naTela){recuperarRascunho();abas();return telaHoje()}
       if(retrato()===antigo||document.body.classList.contains('em-exercicio'))return;
@@ -2637,7 +2712,7 @@ async function conectar(){
         return mostrar(h('p',{},'Esta conta não é de maestro.'),botao('Sair',sair,'principal'));
     }catch(e){if(naTela)return console.error(e);return falhouAqui(e,inicioRegente)}
     app.sair=sair;if(!app.simulando)app.modo='regente';
-    try{app.liberados=await lerLiberados()}catch(e){console.error(e)}
+    try{[app.liberados,app.repertorio]=await Promise.all([lerLiberados(),lerRepertorio()])}catch(e){console.error(e)}
     // Um número de quatro algarismos pode repetir: sorteia até achar um que ninguém usa.
     const numeroLivre=async()=>{let c;do c=novoNumero();while((await F.getDoc(doc('codigos',c))).exists());return c};
     // Todos os convites guardados, por cantor.
@@ -2645,6 +2720,7 @@ async function conectar(){
     let listando=null;
     banco={
       liberar:ids=>F.setDoc(doc('codigos','_exercicios'),{liberados:ids}),
+      escolher:ids=>F.setDoc(doc('codigos','_repertorio'),{pecas:ids}),
       // Um pedido de cada vez, para a troca de códigos antigos não rodar em dobro.
       listar(){
         return listando||=(async()=>{
