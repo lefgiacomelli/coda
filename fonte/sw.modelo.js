@@ -2,7 +2,7 @@
 const C='percepcao-v{{VERSAO}}';
 // Arquivos que nunca mudam de conteúdo no mesmo endereço: passam de uma versão para a outra sem baixar de novo.
 // A versão do Firebase é a mesma de fonte/js/90-app.js.
-const FIXOS=['letras/finalemaestrotext-regular.woff2','letras/finalemaestrotext-bold.woff2','letras/baskerville-normal.woff2','letras/baskerville-normal-ext.woff2','letras/source-sans.woff2','letras/source-sans-ext.woff2','lib/vexflow-4.2.5.js',
+const FIXOS=['letras/finalemaestrotext-regular.woff2','letras/finalemaestrotext-bold.woff2','letras/baskerville-normal.woff2','letras/baskerville-normal-ext.woff2','letras/source-sans.woff2','letras/source-sans-ext.woff2','lib/vexflow-4.2.5.js','letras/ebgaramond.woff2','letras/ebgaramond-italico.woff2','letras/ebgaramond-negrito.woff2',
   ...['app','auth','firestore'].map(n=>'https://www.gstatic.com/firebasejs/13.5.1/firebase-'+n+'.js')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(async c=>{
   await c.addAll(['./','icone.png'].map(u=>new Request(u,{cache:'reload'})));

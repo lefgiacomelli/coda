@@ -10,7 +10,7 @@ const $tela=document.getElementById('tela'),$abas=document.getElementById('abas'
 
 function mostrar(...filhos){
   parar();fecharMic();
-  document.body.classList.remove('em-exercicio','sub');
+  document.body.classList.remove('em-exercicio','sub','estudando');
   $tela.replaceChildren(...filhos.flat(9).filter(f=>f!=null&&f!==false));scrollTo(0,0);
 }
 const ICONES={
@@ -202,12 +202,6 @@ function telaExercicio(ex){
 function telaProgresso(){
   marcarAba('progresso');
   mostrar(quemSimulo(),relatorio(app.treinos,{meta:app.cantor.meta||4,nome:app.cantor.nome}));
-}
-
-// ---------- Repertório (lugar reservado) ----------
-function telaRepertorio(){
-  marcarAba('repertorio');
-  mostrar(quemSimulo(),aviso('Em breve: as músicas do coro, para cada um estudar a sua voz.'));
 }
 
 // ---------- Ajustes e ferramentas ----------

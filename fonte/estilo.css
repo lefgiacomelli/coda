@@ -154,3 +154,23 @@ button.repetir{margin:4px 0 10px}
 .canto-acoes{text-align:center}
 .degrau.certa{border-color:var(--certo);background:var(--bom-bg)}.degrau.errada{border-color:var(--errado);background:var(--ruim-bg)}
 .anel:has(.no-anel.ruim) .arco{stroke:var(--errado)}
+
+/* repertório: a partitura ocupa a tela; os controles ficam numa linha só com o celular deitado */
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400;font-display:block;src:url(letras/ebgaramond.woff2) format('woff2')}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400;font-display:block;src:url(letras/ebgaramond-italico.woff2) format('woff2')}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:700;font-display:block;src:url(letras/ebgaramond-negrito.woff2) format('woff2')}
+body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
+.estudo{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px)}
+.estudo .barra{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:none}
+.estudo .barra button{min-height:38px;padding:4px 11px;font-size:15px;white-space:nowrap}
+.estudo .barra button.tocar{min-width:52px}
+.grupo-botoes{display:flex;gap:4px;margin-left:auto}
+.rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.musica{position:relative;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
+.musica svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
+.musica svg text{font-family:"EB Garamond",Georgia,serif}
+.musica .n.outra{opacity:.5}
+.musica .realce{position:absolute;left:0;right:0;background:var(--faixa);border-radius:8px}
+.musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none}
+.deitar{display:none;text-align:center;margin:8px 0}
+@media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}

@@ -8,6 +8,7 @@ App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar
 - **Coletas:** liga e desliga em `fonte/js/56-coleta.js`; `ferramentas/coletar.py` copia para fora do repositório e apaga do banco. As regras são genéricas e não precisam mudar.
 - **Validação:** o maestro vê todos os exercícios; os sem liberação levam um "!" e o cantor não os vê. A lista liberada fica em `codigos/_exercicios`.
 - **Regra de animação:** o que se move na tela anima a 60 quadros por segundo (`requestAnimationFrame`); só reduzir para 30 se pesar no iPhone.
+- **Repertório:** `fonte/js/87-repertorio.js` lê as partituras de `repertorio/*.svg`, geradas por `ferramentas/partitura.py` a partir do sistema de repertório (repositório privado). Só domínio público ou exemplo.
 - `fonte/js/`: os arquivos entram na página em ordem de nome.
   - `10-musica`, `20-som`, `30-microfone`, `40-pauta`, `50-teclado`: elementos fixos.
   - `55-comum`: canto (oitava, régua, anel) e sugestões, usados pelo app e pela bancada.
