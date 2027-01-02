@@ -31,10 +31,37 @@ function codigoDeEnvio(){
 async function enviarDoc(sufixo,texto){
   try{
     const r=await fetch(BANCO+codigoDeEnvio()+sufixo+'?key='+CHAVE_WEB,{method:'PATCH',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({fields:{texto:{stringValue:texto.slice(0,19000)},quando:{timestampValue:new Date().toISOString()}}})});
+      body:JSON.stringify({fields:{texto:{stringValue:texto},quando:{timestampValue:new Date().toISOString()}}})});
     return r.ok;
   }catch{return false}
 }
+// Fila dos comentários: fica no aparelho até o banco confirmar. "saida" é o que falta ir, "foi" o que já chegou.
+// O que passa do limite de um documento segue em "-2", "-3"...
+let despacho=null;
+const porEnviar=()=>guardado.ler('saida',{});
+function enfileirar(sufixo,texto){
+  const s=porEnviar();
+  if(texto===guardado.ler('foi',{})[sufixo])delete s[sufixo];else s[sufixo]=texto;
+  guardado.gravar('saida',s);return despachar();
+}
+function despachar(){
+  return despacho||=(async()=>{
+    for(;;){
+      const[sufixo,texto]=Object.entries(porEnviar())[0]||[];
+      if(sufixo==null)return true;
+      for(let i=0;i===0||i*19000<texto.length;i++)
+        if(!await enviarDoc(sufixo+(i?'-'+(i+1):''),texto.slice(i*19000,(i+1)*19000)))return false;
+      guardado.gravar('foi',{...guardado.ler('foi',{}),[sufixo]:texto});
+      const s=porEnviar();if(s[sufixo]===texto){delete s[sufixo];guardado.gravar('saida',s)}
+      guardado.gravar('envio.ok',true);
+    }
+  })().finally(()=>despacho=null);
+}
+// Depois do primeiro envio confirmado, e sem nada parado, copiar à mão deixa de ser preciso.
+const comentariosChegam=()=>guardado.ler('envio.ok',false)&&!Object.keys(porEnviar()).length;
+addEventListener('online',despachar);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)despachar()});
+setInterval(()=>{if(!document.hidden)despachar()},60000);
 // Caixa de texto para uma sugestão. aoMudar guarda no aparelho; enviar devolve se chegou.
 function folhaDeSugestao(titulo,valor,aoMudar,enviar){
   const campo=h('textarea',{rows:5,placeholder:'O que melhorar?',value:valor}),estado=h('p',{className:'mute'});
@@ -42,7 +69,7 @@ function folhaDeSugestao(titulo,valor,aoMudar,enviar){
   const mandar=botao('Enviar',async()=>{
     aoMudar(campo.value.trim());mandar.disabled=true;estado.textContent='Enviando…';
     const ok=await enviar();mandar.disabled=false;
-    estado.textContent=ok?'Enviado ✓':'Salvo no aparelho. O envio automático ainda não está ligado.';
+    estado.textContent=ok?'Enviado ✓':'Salvo no aparelho. Vai sozinho quando o envio funcionar.';
     if(ok)setTimeout(fechar,900);
   },'principal');
   campo.oninput=()=>aoMudar(campo.value.trim());
@@ -55,8 +82,10 @@ const sugestoes=()=>guardado.ler('sugestoes',{});
 const textoDasSugestoes=()=>Object.values(sugestoes()).map(s=>`${s.nome}: ${s.texto}`).join('\n');
 function sugerir(id,nome){
   folhaDeSugestao(nome,sugestoes()[id]?.texto||'',texto=>{const m=sugestoes();if(texto)m[id]={nome,texto};else delete m[id];guardado.gravar('sugestoes',m)},
-    ()=>enviarDoc('-app',textoDasSugestoes()));
+    ()=>enfileirar('-app',textoDasSugestoes()));
 }
+// O que ficou parado de outra vez (ou de antes desta versão) sai ao abrir. Espera o resto do app carregar.
+setTimeout(()=>Object.keys(sugestoes()).length?enfileirar('-app',textoDasSugestoes()):despachar(),1500);
 // Os botões de ouvir descem para um rodapé ao alcance do polegar, também os que aparecem depois.
 // ".ficam" marca os que fazem parte da explicação e ficam onde estão.
 function baixarOuvir(area,rodape){

@@ -72,14 +72,11 @@ function marcar(chave,valor){const m=notas();if(valor)m[chave]=valor;else delete
 // ---------- Envio dos comentários ----------
 let esperaEnvio;
 const agendarEnvio=()=>{clearTimeout(esperaEnvio);esperaEnvio=setTimeout(enviar,2000)};
-async function enviar(){
+function enviar(){
   clearTimeout(esperaEnvio);
-  const texto=resumo().slice(0,19000);
-  if(texto===guardado.ler('enviado',null))return true;
-  if(texto===NADA&&!guardado.ler('enviado',null))return false;
-  const ok=await enviarDoc('',texto);
-  if(ok)guardado.gravar('enviado',texto);
-  return ok;
+  const texto=resumo();
+  if(texto===NADA&&!guardado.ler('foi',{})[''])return Promise.resolve(false);
+  return enfileirar('',texto);
 }
 // Botão do canto: abre uma caixa para escrever sobre o que está na tela.
 function botaoFeedback(chave,titulo){
@@ -115,7 +112,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado.'));
+    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão {{VERSAO}} · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
