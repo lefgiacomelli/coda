@@ -10,6 +10,8 @@ Uma regra nova ou mudada entra aqui. O repositório é público: nada de chaves,
 - Movimento só para mostrar o que aconteceu (painel que sobe, bloco que troca de posição, botão que afunda no toque), em torno de 200 ms, com saída suave, e sem deslocamento para quem pede menos movimento no iPhone.
 - Conferir a fluidez antes de entregar, com o processador freado: quadros por segundo, quadros perdidos e, no que desliza, se algum quadro fica parado.
 - Deslizamento lento se faz com `transform`, que aceita fração de pixel; `scrollLeft` e `scrollTop` andam em pixels inteiros e tremem.
+- Rolagem longa vira uma animação de `transform` montada de uma vez (`element.animate`), para o aparelho mover sem o programa redesenhar. Dentro do que desliza, não usar `opacity` em muitos grupos (vira uma camada para cada um): usar `fill-opacity` e `stroke-opacity`.
+- Medir também uma peça longa, pronta e montada.
 - Quem mede devagar (microfone, a cada 45 ms) não dita o desenho: o desenho é por quadro.
 
 ## Espaço e toque
