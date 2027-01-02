@@ -2165,7 +2165,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 43'));
+    h('p',{className:'mute'},'Versão 44'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2365,13 +2365,16 @@ function palavraEmSons(silabas,lingua){
 const SOM_DO_SIMBOLO={S:'ʃ',Z:'ʒ',tS:'tʃ',dZ:'dʒ',J:'ɲ',N:'ŋ',L:'ʎ','4':'ɾ',R:'ʁ',dz:'z','j~':'j','w~':'w'};
 const VOGAL_DO_SIMBOLO=new Set(['a','E','e','i','O','o','u','6~','e~','i~','o~','u~']);
 
+const ATONA_FINAL={'6':'a',I:'i',U:'u'}; // o sintetizador não as distingue
+
 // O texto de uma nota em sílabas de som: quase sempre uma; várias na recitação e em "pe~lo".
 function deXsampa(texto){
   return texto.split(/[ .]+/).filter(Boolean).map(t=>{
     const cons=[],coda=[];let vogal=null;
     for(const x of t.replace('"','').match(/tS|dZ|ts|dz|[6eiouwj]~|./g)||[]){
-      if(!vogal&&VOGAL_DO_SIMBOLO.has(x))vogal=x;
-      else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||x);
+      const v=ATONA_FINAL[x]||x;
+      if(!vogal&&VOGAL_DO_SIMBOLO.has(v))vogal=v;
+      else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||v);
     }
     return{cons,vogal,coda};
   });
@@ -2434,7 +2437,7 @@ function criarCantor(notas,silabas,bpm,aoFalhar){
   const lingua=linguaDe(silabas.map(s=>s.x)),prontos=new Map(),feitos=new Map();
   let trabalhador=null,sessao=null;
   function ligar(){
-    trabalhador=new Worker('voz.js?v=43');
+    trabalhador=new Worker('voz.js?v=44');
     trabalhador.onerror=e=>{console.error(e.message);aoFalhar()};
     trabalhador.onmessage=({data:{id,y,erro}})=>{
       if(erro){console.error(erro);return aoFalhar()}
@@ -2675,7 +2678,7 @@ const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
 const chaveDoAcervo=()=>guardado.ler('acervo.chave','');
 async function abrirCifrado(arquivo){
-  const r=await fetch(`acervo/${arquivo}?v=43`);if(!r.ok)throw new Error('rede');
+  const r=await fetch(`acervo/${arquivo}?v=44`);if(!r.ok)throw new Error('rede');
   const dados=await r.arrayBuffer();
   const resumo=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(chaveDoAcervo().toUpperCase().replace(/[^A-Z0-9]/g,'')));
   const chave=await crypto.subtle.importKey('raw',resumo,'AES-GCM',false,['decrypt']);
