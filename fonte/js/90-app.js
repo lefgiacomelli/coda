@@ -8,9 +8,9 @@ const FIREBASE={
 };
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 const DIAS_DE_HISTORICO=90;
-// Oito números: fácil de ditar e digitar; o WhatsApp tende a reconhecer como número.
-const novoCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e8).padStart(8,'0');
-const codigoAtual=c=>/^\d{8}$/.test(c.codigo);
+// Quatro números, a pedido do maestro: curto para digitar, e por isso fácil de adivinhar por tentativa.
+const novoCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e4).padStart(4,'0');
+const codigoAtual=c=>/^\d{4}$/.test(c.codigo);
 const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 // ---------- Cópia local ----------
@@ -179,7 +179,7 @@ async function conectar(){
       listar(){
         return listando||=(async()=>{
           const cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({...d.data(),id:d.id}));
-          // Códigos do formato antigo (letras) são trocados por um de oito números.
+          // Códigos do formato antigo (letras) são trocados por um de quatro números.
           if(navigator.onLine)for(const c of cantores.filter(c=>!codigoAtual(c))){
             try{await banco.trocarCodigo(c)}catch(e){console.error(e)}
           }
