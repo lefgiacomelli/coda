@@ -7,6 +7,7 @@ App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar
 - **Bancada de teste:** `gerar.py` gera também `bancada/index.html` (`fonte/teste/`, `fonte/teste.css`), aberta pela aba Testes do maestro, sem registrar nada. "Enviar gravações" manda arquivos de áudio ao Firestore em pedaços (formato em `fonte/teste/05-gravacoes.js`); áudio nunca entra no repositório. O app completo (`fonte/js/`) é a página principal.
 - **Coletas:** liga e desliga em `fonte/js/56-coleta.js`; `ferramentas/coletar.py` copia para fora do repositório e apaga do banco. As regras são genéricas e não precisam mudar.
 - **Validação:** o maestro vê todos os exercícios; os sem liberação levam um "!" e o cantor não os vê. A lista liberada fica em `codigos/_exercicios`.
+- **Ouvir embaixo:** todo botão `.ouvir` de um exercício desce para o rodapé (`baixarOuvir`, em `55-comum.js`); `.ficam` mantém no lugar.
 - **Regra de animação:** o que se move na tela anima a 60 quadros por segundo (`requestAnimationFrame`); só reduzir para 30 se pesar no iPhone.
 - **Repertório:** `fonte/js/87-repertorio.js` lê as partituras de `repertorio/*.svg`, geradas por `ferramentas/partitura.py` a partir do sistema de repertório (repositório privado). Só domínio público ou exemplo.
 - `fonte/js/`: os arquivos entram na página em ordem de nome.

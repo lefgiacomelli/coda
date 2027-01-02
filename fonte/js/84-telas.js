@@ -90,6 +90,8 @@ const DESENHOS={
   'rit-eco':'M4 11V9a4 4 0 0 1 4-4h11M16 2l3 3-3 3M20 13v2a4 4 0 0 1-4 4H5M8 22l-3-3 3-3',
   'rit-qual':'M3 7h7M13 7h3M19 7h2M3 12h3M9 12h8M20 12h1M3 17h11M17 17h4',
   'rit-pulso':'M8 3h8l3 18H5zM12 15l6-9M7 16h10',
+  'mel-direcao':'M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4',
+  'mel-passo':'M3 18h6v-4h6v-8h6',
   'mel-grau':'M2 20h5v-5h5v-5h5V5h5',
   'mel-intervalo':'M8 18a2.6 2.1 0 1 1-5.2 0 2.6 2.1 0 0 1 5.2 0M8 18V8M21 10a2.6 2.1 0 1 1-5.2 0 2.6 2.1 0 0 1 5.2 0M21 10V2',
   'mel-ditado':'M3 5h18v14H3zM9 13v6M15 13v6M7.5 5v8h3V5M13.5 5v8h3V5',

@@ -1,4 +1,37 @@
 // ---------- Melodia ----------
+// Pares de notas: a primeira cabe na voz escolhida e muda a cada par. passos: com sinal, em semitons.
+function montarPares(voz,passos,antes=null){
+  return passos.map(d=>{
+    const min=d>0?voz.lo:voz.lo-d,max=d>0?voz.hi-d:voz.hi;let a;
+    do a=min+rnd(max-min+1);while(a===antes);antes=a;
+    return{a,b:a+d};
+  });
+}
+const tocarPar=p=>{nota(p.a,0,.8,.36);nota(p.b,.9,1.1,.36)};
+// Subiu ou desceu: uma volta dos saltos largos (quinta ou mais) ao meio tom. Nunca há nota repetida.
+const SALTOS_DIRECAO=[[7,9,12],[7],[5],[3,4],[2],[2],[1],[1]];
+let anteriorDaDirecao={a:null,dirs:[]};
+function perguntaDeDirecao(voz,rodada,rodadas){
+  if(!rodada)anteriorDaDirecao={a:null,dirs:[]};
+  const saltos=SALTOS_DIRECAO[Math.min(SALTOS_DIRECAO.length-1,Math.floor(rodada*SALTOS_DIRECAO.length/rodadas))];
+  const dirs=anteriorDaDirecao.dirs;let d=sortear([1,-1]);
+  if(dirs.length>1&&dirs.at(-1)===d&&dirs.at(-2)===d)d=-d;dirs.push(d);
+  const[par]=montarPares(voz,[d*sortear(saltos)],anteriorDaDirecao.a);anteriorDaDirecao.a=par.a;
+  return{...par,r:d};
+}
+// Semitom ou tom: três pares subindo, três descendo e três misturados, sempre com os dois tamanhos em cada trio.
+let planoDoPasso={a:null,passos:[]};
+function perguntaDePasso(voz,rodada,rodadas){
+  if(!rodada||!planoDoPasso.passos.length){
+    const tres=()=>embaralhar([1,2,sortear([1,2])]),lados=embaralhar([1,-1,sortear([1,-1])]);
+    planoDoPasso={a:null,passos:[...tres(),...tres().map(n=>-n),...tres().map((n,i)=>n*lados[i])]};
+  }
+  const{passos}=planoDoPasso,[par]=montarPares(voz,[passos[Math.min(passos.length-1,Math.floor(rodada*passos.length/rodadas))]],planoDoPasso.a);
+  planoDoPasso.a=par.a;
+  return{...par,r:Math.abs(par.b-par.a)};
+}
+// Os dois formam a pergunta de botões sobre um par de notas.
+const SETA=d=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:d>0?'M12 20V4M5 11l7-7 7 7':'M12 4v16M5 13l7 7 7-7'}));
 // Toca a cadência e, depois de uma pausa, o que vier. Devolve a duração total.
 function depoisDaCadencia(t,modo,tocar){const d=cadencia(t,modo)+.35;return d+tocar(d)}
 // Rótulos dos graus cromáticos (em semitons acima da tônica).
@@ -63,6 +96,22 @@ const NOME_SEMITONS={1:'meio tom',2:'um tom',3:'uma 3ª menor',4:'uma 3ª maior'
 const ouvirNota=(m,dur=1.6)=>{nota(m,0,dur,.34);return dur};
 
 EXERCICIOS.push(
+  {id:'mel-direcao',cat:'melodia',nome:'Subiu ou desceu?',rodadas:8,niveis:['Dos saltos largos ao meio tom'],
+   gerar(n,{voz,rodada=0,rodadas=8}){
+     const p=perguntaDeDirecao(voz,rodada,rodadas);
+     return{tipo:'pares',enunciado:'A segunda nota subiu ou desceu?',certa:p.r,tocar:()=>tocarPar(p),
+       opcoes:()=>[1,-1].map(d=>[d,[SETA(d),h('b',{},d>0?'Subiu':'Desceu')]]),
+       item:`${Math.abs(p.b-p.a)} semitons ${p.r>0?'subindo':'descendo'}`,explicacao:p.r>0?'Subiu.':'Desceu.',
+       exemplo:{marcada:1,ouvir:()=>botaoOuvir(()=>tocarPar({a:60,b:67}),'Ouvir o exemplo'),frase:'A segunda nota é mais aguda: subiu.'}};
+   }},
+  {id:'mel-passo',cat:'melodia',nome:'Semitom ou tom?',rodadas:9,niveis:['Notas vizinhas: subindo, descendo e misturado'],
+   gerar(n,{voz,rodada=0,rodadas=9}){
+     const p=perguntaDePasso(voz,rodada,rodadas),nome=p.r===1?'semitom':'tom';
+     return{tipo:'pares',enunciado:'Semitom ou tom?',certa:p.r,tocar:()=>tocarPar(p),
+       opcoes:()=>[[1,'Semitom','½ tom'],[2,'Tom','1 tom']].map(([v,t,sub])=>[v,[h('b',{},t),h('small',{},sub)]]),
+       item:`${nome} ${p.b>p.a?'subindo':'descendo'}`,explicacao:`${nome==='tom'?'Tom':'Semitom'}, ${p.b>p.a?'subindo':'descendo'}.`,
+       exemplo:{ouvir:()=>h('div',{className:'duas ficam'},[1,2].map(x=>botaoOuvir(()=>tocarPar({a:64,b:64+x}),x===1?'Semitom':'Tom'))),frase:'Toque nos dois e compare.'}};
+   }},
   {id:'mel-grau',cat:'melodia',nome:'Grau',rodadas:10,niveis:NIVEIS_GRAU,
    gerar(n){
      const tom=tomParaGrau(n),t=tonicaNaFaixa(tom,55,72),alvo=alvoDeGrau(n,tom,t),escr=alvo.nota;

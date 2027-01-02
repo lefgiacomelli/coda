@@ -57,3 +57,12 @@ function sugerir(id,nome){
   folhaDeSugestao(nome,sugestoes()[id]?.texto||'',texto=>{const m=sugestoes();if(texto)m[id]={nome,texto};else delete m[id];guardado.gravar('sugestoes',m)},
     ()=>enviarDoc('-app',textoDasSugestoes()));
 }
+// Os botões de ouvir descem para um rodapé ao alcance do polegar, também os que aparecem depois.
+// ".ficam" marca os que fazem parte da explicação e ficam onde estão.
+function baixarOuvir(area,rodape){
+  const mover=()=>area.querySelectorAll('.dupla:has(button.ouvir),button.ouvir').forEach(b=>{
+    if(!b.closest('.rodape,.ficam')&&!(b.tagName==='BUTTON'&&b.closest('.dupla')))rodape().append(b);
+  });
+  const vigia=new MutationObserver(mover);vigia.observe(area,{childList:true,subtree:true});mover();
+  return()=>vigia.disconnect();
+}

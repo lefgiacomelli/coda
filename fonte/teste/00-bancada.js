@@ -171,6 +171,7 @@ function telaExercicio(e,i){
 function montarExemplo(v,area){
   desmontar();emTela=[v,area];area.replaceChildren();area.classList.remove('deitado');
   const c=novaVida(area,()=>montarExemplo(v,area));
+  c.aoSair(baixarOuvir(area,()=>area.querySelector(':scope>.rodape')||area.appendChild(h('div',{className:'rodape'}))));
   try{v.montar(c)}catch(err){console.error(err);area.append(h('p',{className:'erro'},'Falhou ao abrir.'),botao('Tentar de novo',()=>montarExemplo(v,area)))}
 }
 document.querySelector('.folha-fundo')?.remove();

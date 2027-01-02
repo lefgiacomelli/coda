@@ -185,6 +185,18 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none}
 .deitar{display:none;text-align:center;margin:8px 0}
 @media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}
+.exercicio{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
+.rodape{order:9;margin-top:auto;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:4;padding-top:8px;background:var(--bg)}
+.rodape:empty{display:none}.rodape button.ouvir{display:block;width:100%;min-height:64px;margin:8px 0 0;font-size:18px;font-weight:700;background:var(--faixa)}
+.rodape .dupla{display:flex;gap:8px;margin:8px 0 0}.rodape .dupla button.ouvir{flex:1;margin:0}
+.retorno button{scroll-margin-bottom:180px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
+button.par{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;margin:0;font-size:21px}
+button.par b{font-size:26px}button.par small{font-size:15px;color:var(--mute)}
+button.par svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);background:var(--bom-bg);opacity:1}button.par.errada{border-color:var(--errado);background:var(--ruim-bg);opacity:1}
+.duas button.ouvir{margin:0;min-height:88px;font-weight:700}
+.rotulo-ex{text-align:center;font-weight:700;margin:0 0 10px}
 </style></head>
 <body>
 <main id="instala" hidden>
@@ -753,6 +765,15 @@ function sugerir(id,nome){
   folhaDeSugestao(nome,sugestoes()[id]?.texto||'',texto=>{const m=sugestoes();if(texto)m[id]={nome,texto};else delete m[id];guardado.gravar('sugestoes',m)},
     ()=>enviarDoc('-app',textoDasSugestoes()));
 }
+// Os botões de ouvir descem para um rodapé ao alcance do polegar, também os que aparecem depois.
+// ".ficam" marca os que fazem parte da explicação e ficam onde estão.
+function baixarOuvir(area,rodape){
+  const mover=()=>area.querySelectorAll('.dupla:has(button.ouvir),button.ouvir').forEach(b=>{
+    if(!b.closest('.rodape,.ficam')&&!(b.tagName==='BUTTON'&&b.closest('.dupla')))rodape().append(b);
+  });
+  const vigia=new MutationObserver(mover);vigia.observe(area,{childList:true,subtree:true});mover();
+  return()=>vigia.disconnect();
+}
 
 // ---------- Coletas provisórias ----------
 // Ligar: pôr o tipo aqui (ex.: 'gravacao-passo': true) e chamar coletar() onde o dado nasce. Desligar: tirar daqui.
@@ -787,6 +808,33 @@ const RESPOSTAS={
     });
     const el=h('div',{},q.visual,q.tocar&&botaoOuvir(q.tocar),h('div',{className:'opcoes'+(q.layout==='cartoes'?' cartoes':'')+(q.colunas===1?' uma':q.colunas===3?' tres':q.colunas===4?' quatro':'')},botoes));
     if(q.tocar)tocarLogo(q.tocar);
+    return{el};
+  },
+
+  // Dois botões grandes sobre um par de notas. Na primeira vez no aparelho, antes vem um exemplo.
+  pares(q,api){
+    const el=h('div',{}),chave='exemplo.'+q.enunciado;let feito=false;
+    const montar=aoEscolher=>{
+      const bs=q.opcoes().map(([v,conteudo])=>{const b=h('button',{type:'button',className:'par',onclick:()=>aoEscolher?.(v,bs)},conteudo);b.dataset.v=v;return b});
+      return{bs,el:h('div',{className:'duas'},bs)};
+    };
+    const marcar=(bs,certa,escolhida)=>bs.forEach(b=>{b.disabled=true;if(+b.dataset.v===certa)b.classList.add('certa');else if(+b.dataset.v===escolhida)b.classList.add('errada')});
+    const valendo=()=>{
+      const s=montar((v,bs)=>{
+        if(feito)return;feito=true;marcar(bs,q.certa,v);
+        api.responder(v===q.certa,{item:q.item,texto:q.explicacao});
+      });
+      el.replaceChildren(botaoOuvir(q.tocar),s.el);
+      tocarLogo(q.tocar);
+    };
+    if(api.seguinte||guardado.ler(chave,false))valendo();
+    else{
+      const s=montar();
+      if(q.exemplo.marcada!=null)marcar(s.bs,q.exemplo.marcada);else s.bs.forEach(b=>b.disabled=true);
+      // O "Começar" troca o conteúdo inteiro, então o botão de ouvir o exemplo, já no rodapé, sai junto.
+      el.replaceChildren(h('p',{className:'rotulo-ex'},'Exemplo resolvido'),q.exemplo.ouvir(),s.el,h('p',{className:'dica'},q.exemplo.frase),
+        botao('Começar',()=>{guardado.gravar(chave,true);el.closest('.exercicio').querySelector('.rodape').replaceChildren();acordar();valendo()},'principal'));
+    }
     return{el};
   },
 
@@ -946,8 +994,8 @@ const RESPOSTAS={
           :`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`));
       }
       const tocarDepois=f=>()=>{renovarSom();acordar();parar();f()};
-      depois.append(h('div',{className:'linha-botoes'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false))),
-        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito))));
+      depois.append(h('div',{className:'linha-botoes dupla'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false)),'ouvir'),
+        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito),'ouvir')));
       api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
     }
     // A primeira permissão precisa vir de um toque.
@@ -1216,6 +1264,39 @@ EXERCICIOS.push(
 );
 
 // ---------- Melodia ----------
+// Pares de notas: a primeira cabe na voz escolhida e muda a cada par. passos: com sinal, em semitons.
+function montarPares(voz,passos,antes=null){
+  return passos.map(d=>{
+    const min=d>0?voz.lo:voz.lo-d,max=d>0?voz.hi-d:voz.hi;let a;
+    do a=min+rnd(max-min+1);while(a===antes);antes=a;
+    return{a,b:a+d};
+  });
+}
+const tocarPar=p=>{nota(p.a,0,.8,.36);nota(p.b,.9,1.1,.36)};
+// Subiu ou desceu: uma volta dos saltos largos (quinta ou mais) ao meio tom. Nunca há nota repetida.
+const SALTOS_DIRECAO=[[7,9,12],[7],[5],[3,4],[2],[2],[1],[1]];
+let anteriorDaDirecao={a:null,dirs:[]};
+function perguntaDeDirecao(voz,rodada,rodadas){
+  if(!rodada)anteriorDaDirecao={a:null,dirs:[]};
+  const saltos=SALTOS_DIRECAO[Math.min(SALTOS_DIRECAO.length-1,Math.floor(rodada*SALTOS_DIRECAO.length/rodadas))];
+  const dirs=anteriorDaDirecao.dirs;let d=sortear([1,-1]);
+  if(dirs.length>1&&dirs.at(-1)===d&&dirs.at(-2)===d)d=-d;dirs.push(d);
+  const[par]=montarPares(voz,[d*sortear(saltos)],anteriorDaDirecao.a);anteriorDaDirecao.a=par.a;
+  return{...par,r:d};
+}
+// Semitom ou tom: três pares subindo, três descendo e três misturados, sempre com os dois tamanhos em cada trio.
+let planoDoPasso={a:null,passos:[]};
+function perguntaDePasso(voz,rodada,rodadas){
+  if(!rodada||!planoDoPasso.passos.length){
+    const tres=()=>embaralhar([1,2,sortear([1,2])]),lados=embaralhar([1,-1,sortear([1,-1])]);
+    planoDoPasso={a:null,passos:[...tres(),...tres().map(n=>-n),...tres().map((n,i)=>n*lados[i])]};
+  }
+  const{passos}=planoDoPasso,[par]=montarPares(voz,[passos[Math.min(passos.length-1,Math.floor(rodada*passos.length/rodadas))]],planoDoPasso.a);
+  planoDoPasso.a=par.a;
+  return{...par,r:Math.abs(par.b-par.a)};
+}
+// Os dois formam a pergunta de botões sobre um par de notas.
+const SETA=d=>svg('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},svg('path',{d:d>0?'M12 20V4M5 11l7-7 7 7':'M12 4v16M5 13l7 7 7-7'}));
 // Toca a cadência e, depois de uma pausa, o que vier. Devolve a duração total.
 function depoisDaCadencia(t,modo,tocar){const d=cadencia(t,modo)+.35;return d+tocar(d)}
 // Rótulos dos graus cromáticos (em semitons acima da tônica).
@@ -1280,6 +1361,22 @@ const NOME_SEMITONS={1:'meio tom',2:'um tom',3:'uma 3ª menor',4:'uma 3ª maior'
 const ouvirNota=(m,dur=1.6)=>{nota(m,0,dur,.34);return dur};
 
 EXERCICIOS.push(
+  {id:'mel-direcao',cat:'melodia',nome:'Subiu ou desceu?',rodadas:8,niveis:['Dos saltos largos ao meio tom'],
+   gerar(n,{voz,rodada=0,rodadas=8}){
+     const p=perguntaDeDirecao(voz,rodada,rodadas);
+     return{tipo:'pares',enunciado:'A segunda nota subiu ou desceu?',certa:p.r,tocar:()=>tocarPar(p),
+       opcoes:()=>[1,-1].map(d=>[d,[SETA(d),h('b',{},d>0?'Subiu':'Desceu')]]),
+       item:`${Math.abs(p.b-p.a)} semitons ${p.r>0?'subindo':'descendo'}`,explicacao:p.r>0?'Subiu.':'Desceu.',
+       exemplo:{marcada:1,ouvir:()=>botaoOuvir(()=>tocarPar({a:60,b:67}),'Ouvir o exemplo'),frase:'A segunda nota é mais aguda: subiu.'}};
+   }},
+  {id:'mel-passo',cat:'melodia',nome:'Semitom ou tom?',rodadas:9,niveis:['Notas vizinhas: subindo, descendo e misturado'],
+   gerar(n,{voz,rodada=0,rodadas=9}){
+     const p=perguntaDePasso(voz,rodada,rodadas),nome=p.r===1?'semitom':'tom';
+     return{tipo:'pares',enunciado:'Semitom ou tom?',certa:p.r,tocar:()=>tocarPar(p),
+       opcoes:()=>[[1,'Semitom','½ tom'],[2,'Tom','1 tom']].map(([v,t,sub])=>[v,[h('b',{},t),h('small',{},sub)]]),
+       item:`${nome} ${p.b>p.a?'subindo':'descendo'}`,explicacao:`${nome==='tom'?'Tom':'Semitom'}, ${p.b>p.a?'subindo':'descendo'}.`,
+       exemplo:{ouvir:()=>h('div',{className:'duas ficam'},[1,2].map(x=>botaoOuvir(()=>tocarPar({a:64,b:64+x}),x===1?'Semitom':'Tom'))),frase:'Toque nos dois e compare.'}};
+   }},
   {id:'mel-grau',cat:'melodia',nome:'Grau',rodadas:10,niveis:NIVEIS_GRAU,
    gerar(n){
      const tom=tomParaGrau(n),t=tonicaNaFaixa(tom,55,72),alvo=alvoDeGrau(n,tom,t),escr=alvo.nota;
@@ -1590,19 +1687,20 @@ function rodar(tela,opcoes){
   const rodadas=opcoes.rodadas||ex.rodadas;
   const respostas=[];let atual=null,encerrado=false;
   const tempo=cronometro();
-  const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div'),retorno=h('div',{className:'retorno',hidden:true});
+  const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div'),retorno=h('div',{className:'retorno',hidden:true}),rodape=h('div',{className:'rodape'});
   const sairB=botao('✕',()=>sair(),'fechar');sairB.ariaLabel='Sair do exercício';
   const raiz=h('div',{className:'exercicio'},
     h('div',{className:'topo'},sairB,h('div',{className:'progresso'},barra),contador,
       // Sugestões: por enquanto, só o maestro (inclusive na visão de cantor).
       (app.modo==='regente'||app.simulando)&&botao('💬',()=>sugerir(ex.id,ex.nome),'sugerir')),
-    enunciado,corpo,retorno);
+    enunciado,corpo,retorno,rodape);
+  const soltar=baixarOuvir(corpo,()=>rodape);
   tela.replaceChildren(raiz);document.body.classList.add('em-exercicio');scrollTo(0,0);
 
   function limpar(){atual?.parar?.();parar();document.querySelector('.folha-fundo')?.remove()}
   function encerrar(){
     if(encerrado)return null;encerrado=true;
-    limpar();fecharMic();
+    limpar();soltar();fecharMic();
     const seg=tempo.segundos();tempo.fim();guardado.apagar('rascunho');
     if(!respostas.length)return null;
     const reg=montarRegistro(ex,nivel,respostas,seg);
@@ -1611,12 +1709,12 @@ function rodar(tela,opcoes){
   }
   function sair(){encerrar();document.body.classList.remove('em-exercicio');opcoes.aoSair()}
   function perguntar(){
-    limpar();retorno.hidden=true;retorno.className='retorno';
+    limpar();rodape.replaceChildren();retorno.hidden=true;retorno.className='retorno';
     const i=respostas.length;
     barra.style.width=100*i/rodadas+'%';contador.textContent=`${i+1}/${rodadas}`;
     let respondida=false;
     try{
-      const q=ex.gerar(nivel-1,env);
+      const q=ex.gerar(nivel-1,{...env,rodada:i,rodadas});
       enunciado.textContent=q.enunciado;
       atual=RESPOSTAS[q.tipo](q,{seguinte:i>0,responder(certo,extra={}){
         if(respondida||encerrado)return;respondida=true;
@@ -1825,6 +1923,8 @@ const DESENHOS={
   'rit-eco':'M4 11V9a4 4 0 0 1 4-4h11M16 2l3 3-3 3M20 13v2a4 4 0 0 1-4 4H5M8 22l-3-3 3-3',
   'rit-qual':'M3 7h7M13 7h3M19 7h2M3 12h3M9 12h8M20 12h1M3 17h11M17 17h4',
   'rit-pulso':'M8 3h8l3 18H5zM12 15l6-9M7 16h10',
+  'mel-direcao':'M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4',
+  'mel-passo':'M3 18h6v-4h6v-8h6',
   'mel-grau':'M2 20h5v-5h5v-5h5V5h5',
   'mel-intervalo':'M8 18a2.6 2.1 0 1 1-5.2 0 2.6 2.1 0 0 1 5.2 0M8 18V8M21 10a2.6 2.1 0 1 1-5.2 0 2.6 2.1 0 0 1 5.2 0M21 10V2',
   'mel-ditado':'M3 5h18v14H3zM9 13v6M15 13v6M7.5 5v8h3V5M13.5 5v8h3V5',
@@ -1957,7 +2057,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 26'));
+    h('p',{className:'mute'},'Versão 27'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2159,7 +2259,7 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=26`);if(!r.ok)throw 0;texto=await r.text()}
+  try{const r=await fetch(`repertorio/${peca.id}.svg?v=27`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);

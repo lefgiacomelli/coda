@@ -75,17 +75,9 @@ button.centro-t{text-align:center!important}
   .palco.deitado>.sair-deitado{left:max(10px,env(safe-area-inset-top))}
 }
 .palco.deitado .partitura{min-height:0;margin:0}.palco.deitado .partitura svg{max-height:104px}.palco.deitado .luzes{margin:4px 0}.palco.deitado .teclado.grande{height:160px;margin:0 0 4px}
-.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
-button.direcao{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:170px;margin:0;font-size:21px}
-button.direcao svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-button.direcao:disabled{opacity:.35}button.direcao.certa,button.direcao.errada{opacity:1}
-.passos{display:flex;justify-content:center;gap:8px;margin:0 0 14px}.passos i{width:10px;height:10px;border-radius:50%;background:var(--faixa)}
-.passos i.agora{background:currentColor}.passos i.bom{background:var(--certo)}.passos i.ruim{background:var(--errado)}
-.rotulo-ex{text-align:center;font-weight:700;margin:0 0 10px}
-.veredito{text-align:center;font-weight:700;font-size:19px}.veredito.bom{color:var(--certo)}.veredito.ruim{color:var(--errado)}
 .palco>button.principal{width:100%}
-button.passo{min-height:130px;margin:0;font-size:21px}button.passo:disabled{opacity:.35}button.passo.certa,button.passo.errada{opacity:1}
-.duas button.ouvir{margin:0;min-height:88px;font-weight:700}
 .gravacoes{list-style:none;padding:0;margin:14px 0}.gravacoes li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--faixa)}.gravacoes b{overflow-wrap:anywhere}.gravacoes small{white-space:nowrap}
 button.largo-cheio{width:100%}[role=status] p.bom{color:var(--certo)}[role=status] p.ruim{color:var(--errado)}
 #tela textarea{width:100%;box-sizing:border-box}
+.palco{display:flex;flex-direction:column;min-height:calc(100vh - 250px);min-height:calc(100dvh - 250px)}
+.palco.deitado{min-height:0}.palco.deitado>.rodape{bottom:0;padding-top:4px;flex:none}.palco.deitado>.rodape button.ouvir{min-height:46px;margin-top:4px}

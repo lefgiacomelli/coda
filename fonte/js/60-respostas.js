@@ -26,6 +26,33 @@ const RESPOSTAS={
     return{el};
   },
 
+  // Dois botões grandes sobre um par de notas. Na primeira vez no aparelho, antes vem um exemplo.
+  pares(q,api){
+    const el=h('div',{}),chave='exemplo.'+q.enunciado;let feito=false;
+    const montar=aoEscolher=>{
+      const bs=q.opcoes().map(([v,conteudo])=>{const b=h('button',{type:'button',className:'par',onclick:()=>aoEscolher?.(v,bs)},conteudo);b.dataset.v=v;return b});
+      return{bs,el:h('div',{className:'duas'},bs)};
+    };
+    const marcar=(bs,certa,escolhida)=>bs.forEach(b=>{b.disabled=true;if(+b.dataset.v===certa)b.classList.add('certa');else if(+b.dataset.v===escolhida)b.classList.add('errada')});
+    const valendo=()=>{
+      const s=montar((v,bs)=>{
+        if(feito)return;feito=true;marcar(bs,q.certa,v);
+        api.responder(v===q.certa,{item:q.item,texto:q.explicacao});
+      });
+      el.replaceChildren(botaoOuvir(q.tocar),s.el);
+      tocarLogo(q.tocar);
+    };
+    if(api.seguinte||guardado.ler(chave,false))valendo();
+    else{
+      const s=montar();
+      if(q.exemplo.marcada!=null)marcar(s.bs,q.exemplo.marcada);else s.bs.forEach(b=>b.disabled=true);
+      // O "Começar" troca o conteúdo inteiro, então o botão de ouvir o exemplo, já no rodapé, sai junto.
+      el.replaceChildren(h('p',{className:'rotulo-ex'},'Exemplo resolvido'),q.exemplo.ouvir(),s.el,h('p',{className:'dica'},q.exemplo.frase),
+        botao('Começar',()=>{guardado.gravar(chave,true);el.closest('.exercicio').querySelector('.rodape').replaceChildren();acordar();valendo()},'principal'));
+    }
+    return{el};
+  },
+
   // Os graus como degraus: o primeiro rótulo fica embaixo.
   escada(q,api){
     let feito=false;
@@ -182,8 +209,8 @@ const RESPOSTAS={
           :`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`));
       }
       const tocarDepois=f=>()=>{renovarSom();acordar();parar();f()};
-      depois.append(h('div',{className:'linha-botoes'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false))),
-        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito))));
+      depois.append(h('div',{className:'linha-botoes dupla'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false)),'ouvir'),
+        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito),'ouvir')));
       api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
     }
     // A primeira permissão precisa vir de um toque.

@@ -26,19 +26,20 @@ function rodar(tela,opcoes){
   const rodadas=opcoes.rodadas||ex.rodadas;
   const respostas=[];let atual=null,encerrado=false;
   const tempo=cronometro();
-  const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div'),retorno=h('div',{className:'retorno',hidden:true});
+  const barra=h('i'),contador=h('span',{className:'contador'}),enunciado=h('p',{className:'enunciado'}),corpo=h('div'),retorno=h('div',{className:'retorno',hidden:true}),rodape=h('div',{className:'rodape'});
   const sairB=botao('✕',()=>sair(),'fechar');sairB.ariaLabel='Sair do exercício';
   const raiz=h('div',{className:'exercicio'},
     h('div',{className:'topo'},sairB,h('div',{className:'progresso'},barra),contador,
       // Sugestões: por enquanto, só o maestro (inclusive na visão de cantor).
       (app.modo==='regente'||app.simulando)&&botao('💬',()=>sugerir(ex.id,ex.nome),'sugerir')),
-    enunciado,corpo,retorno);
+    enunciado,corpo,retorno,rodape);
+  const soltar=baixarOuvir(corpo,()=>rodape);
   tela.replaceChildren(raiz);document.body.classList.add('em-exercicio');scrollTo(0,0);
 
   function limpar(){atual?.parar?.();parar();document.querySelector('.folha-fundo')?.remove()}
   function encerrar(){
     if(encerrado)return null;encerrado=true;
-    limpar();fecharMic();
+    limpar();soltar();fecharMic();
     const seg=tempo.segundos();tempo.fim();guardado.apagar('rascunho');
     if(!respostas.length)return null;
     const reg=montarRegistro(ex,nivel,respostas,seg);
@@ -47,12 +48,12 @@ function rodar(tela,opcoes){
   }
   function sair(){encerrar();document.body.classList.remove('em-exercicio');opcoes.aoSair()}
   function perguntar(){
-    limpar();retorno.hidden=true;retorno.className='retorno';
+    limpar();rodape.replaceChildren();retorno.hidden=true;retorno.className='retorno';
     const i=respostas.length;
     barra.style.width=100*i/rodadas+'%';contador.textContent=`${i+1}/${rodadas}`;
     let respondida=false;
     try{
-      const q=ex.gerar(nivel-1,env);
+      const q=ex.gerar(nivel-1,{...env,rodada:i,rodadas});
       enunciado.textContent=q.enunciado;
       atual=RESPOSTAS[q.tipo](q,{seguinte:i>0,responder(certo,extra={}){
         if(respondida||encerrado)return;respondida=true;
