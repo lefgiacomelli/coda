@@ -67,7 +67,11 @@ function escolherVoz(depois){
   if(vozDoCantor())return h('p',{},VOZES[vozDoCantor()].nome+' ',h('span',{className:'mute'},'· definida pelo regente'));
   const atual=vozEscolhida();
   return h('div',{className:'linha-botoes vozes'},Object.entries(VOZES).map(([id,v])=>
-    botao(v.nome,()=>{guardado.gravar('voz',id);depois()},id===atual?'marcado':'')));
+    botao(v.nome,ev=>{
+      guardado.gravar('voz',id);
+      for(const b of ev.currentTarget.parentNode.children)b.classList.toggle('marcado',b===ev.currentTarget);
+      depois?.();
+    },id===atual?'marcado':'')));
 }
 
 // Abre um exercício. No modo regente nada é registrado.
@@ -197,7 +201,7 @@ function telaExercicio(ex){
     botao('‹ Exercícios',telaTreinos,'link'),
     h('div',{className:'cabeca'},bola(ex.id,ex.cat),h('h2',{},ex.nome)),
     liberacao(ex),
-    (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Voz'),escolherVoz(()=>telaExercicio(ex))],
+    (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Voz'),escolherVoz()],
     h('h3',{},'Nível'),lista,qual,
     botao('Começar',()=>{acordar();abrirExercicio(ex,nivel,{aoSair:()=>telaExercicio(ex)})},'principal'));
   telaDeDentro();
@@ -226,7 +230,7 @@ function telaAjustes(){
     quemSimulo(),
     h('div',{className:'grade'},atalho('afinador','ferramenta','Afinador',telaAfinador),atalho('teclado','ferramenta','Teclado',telaTeclado),atalho('metronomo','ferramenta','Metrônomo',telaMetronomo)),
     temas,
-    h('h3',{},'Voz'),escolherVoz(telaAjustes),
+    h('h3',{},'Voz'),escolherVoz(),
     h('h3',{},'Timbre'),timbre,
     h('label',{},fone,'Uso fone de ouvido'),
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
@@ -244,7 +248,11 @@ function sugestoesNosAjustes(){
 }
 // Telas de dentro não repetem o nome da aba no alto.
 const telaDeDentro=()=>document.body.classList.add('sub');
-const voltarAjustes=()=>botao('‹ Ajustes',telaAjustes,'link');
+function cabecalho(deOnde,voltar,titulo,extra){
+  const b=botao('‹',voltar,'voltar');b.ariaLabel='Voltar para '+deOnde;
+  return h('div',{className:'cabecalho'},b,h('h2',{},titulo),extra);
+}
+const voltarAjustes=titulo=>cabecalho('Ajustes',telaAjustes,titulo);
 function telaAfinador(){
   const nome=h('p',{className:'placar'},'–'),cents=h('p',{className:'cents'},' '),graf=graficoDeAltura({segundos:6,meia:3});
   const sinal=h('small',{className:'sinal'}),erro=h('p',{className:'erro'}),corpo=h('div',{hidden:true},nome,cents,graf.el,sinal);
@@ -275,7 +283,7 @@ function telaAfinador(){
     },45);
   },'principal');
   ligar.prepend(iconeMic());
-  mostrar(voltarAjustes(),h('h2',{},'Afinador'),corpo,ligar,erro);telaDeDentro();
+  mostrar(voltarAjustes('Afinador'),corpo,ligar,erro);telaDeDentro();
 }
 function telaTeclado(){
   const tocado=h('p',{className:'placar'},'–');
@@ -283,7 +291,7 @@ function telaTeclado(){
   const lugar=h('div');
   const desenhar=()=>lugar.replaceChildren(teclado({de,ate:de+17,aoTocar:m=>tocado.textContent=comOitava(m)}));
   desenhar();
-  mostrar(voltarAjustes(),h('h2',{},'Teclado'),tocado,lugar,
+  mostrar(voltarAjustes('Teclado'),tocado,lugar,
     h('div',{className:'linha-botoes'},botao('‹ Mais grave',()=>{de=Math.max(36,de-12);desenhar()}),botao('Mais agudo ›',()=>{de=Math.min(72,de+12);desenhar()})));
   telaDeDentro();
 }
@@ -300,8 +308,8 @@ function telaMetronomo(){
     if(relogio){clearInterval(relogio);relogio=null;parar();ligar.textContent='Começar';return}
     acordar();proximo=audio.currentTime+.15;batida=0;relogio=setInterval(agendar,60);ligar.textContent='Parar';
   },'principal');
-  const tempos=h('div',{className:'linha-botoes'});
+  const tempos=h('div',{className:'linha-botoes quatro-iguais'});
   const desenhar=()=>tempos.replaceChildren(...[2,3,4,6].map(n=>botao(`${n} tempos`,()=>{por=n;batida=0;desenhar()},n===por?'marcado':'')));
   desenhar();
-  mostrar(voltarAjustes(),h('h2',{},'Metrônomo'),valor,desliza,tempos,ligar);telaDeDentro();
+  mostrar(voltarAjustes('Metrônomo'),valor,desliza,tempos,ligar);telaDeDentro();
 }

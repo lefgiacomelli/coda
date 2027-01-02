@@ -30,14 +30,14 @@ h2{font:400 20px/1.3 var(--d);margin:28px 0 12px}h2:first-child{margin-top:0}
 h3{font:600 14px/1.3 var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
 p{margin:0 0 12px}.mute{color:var(--mute);font-size:15px}small{display:block;font-size:14px;line-height:1.35;color:var(--mute)}
 input:not([type=checkbox]):not([type=range]),select{display:block;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--linha);border-radius:12px;padding:12px;margin:0 0 12px}
-input[type=range]{width:100%;margin:0 0 16px;accent-color:var(--destaque)}
+input[type=range]{width:100%;height:44px;margin:0 0 8px;accent-color:var(--destaque)}
 button{font:inherit;color:inherit;background:var(--faixa);border:2px solid transparent;border-radius:12px;padding:11px 16px;min-height:46px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
 button.principal{display:block;width:100%;background:var(--destaque);color:var(--sobre);font-weight:700;margin:14px 0 8px;min-height:52px}
 button.largo{display:block;width:100%;margin:0 0 8px;text-align:left}
-button.link{display:inline-block;background:none;border:0;padding:8px 0;margin:4px 16px 0 0;min-height:40px;color:var(--mute);text-decoration:underline}
+button.link{display:inline-block;background:none;border:0;padding:8px 0;margin:4px 16px 0 0;min-height:44px;color:var(--mute);text-decoration:underline}
 button.marcado{border-color:var(--destaque);font-weight:700}
-label{display:flex;gap:10px;align-items:center;padding:8px 0}label input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--destaque)}
+label{display:flex;gap:10px;align-items:center;padding:8px 0;min-height:44px}label input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--destaque)}
 .erro{color:var(--errado)}
 .codigo{font:700 26px/1.2 ui-monospace,monospace;letter-spacing:.12em;user-select:all;-webkit-user-select:all}
 .linha-botoes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
@@ -66,8 +66,23 @@ button.atalho{display:flex;flex-direction:column;align-items:center;gap:7px;back
 .categorias{display:flex;gap:6px;margin:0 0 16px}.categorias button{flex:1;padding:8px 4px;font-size:16px}
 .exercicio-item small{margin-top:2px}
 .niveis{display:flex;gap:8px;margin:0 0 8px}.niveis button{flex:1;min-width:0;padding:8px 0}
-.qual{color:var(--mute);min-height:25px}
-.edicao b{display:block;margin:0 0 10px}.edicao .linha-botoes{margin:0}.edicao select{margin-bottom:8px}
+.qual{color:var(--mute);min-height:3em}
+.edicao{padding:0 12px}.edicao.aberto{padding-bottom:12px}.edicao .linha-botoes{margin:0;align-items:center}.edicao .linha-botoes button{margin:0}.edicao .linha-botoes .link{margin-left:auto}.edicao select{margin-bottom:8px}
+button.bloco-cabeca{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px 2px;text-align:left}
+.bloco-cabeca>span{flex:1;min-width:0}.bloco-cabeca b{display:block}
+.seta{flex:none;width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.aberto .seta{transform:rotate(225deg)}
+.cabecalho{display:flex;align-items:center;gap:8px;margin:0 0 12px}.cabecalho h2{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.voltar{flex:none;background:none;border:0;padding:0 12px 4px 0;min-width:40px;font-size:30px;line-height:1;text-align:left;color:var(--mute)}
+.cabecalho select.voz-alto{flex:none;width:auto;margin:0;min-height:44px;padding:8px 10px}select.voz-alto.falta{border-color:var(--errado)}
+.segmentos{display:flex;background:var(--faixa);border-radius:12px;padding:3px;margin:0 0 16px}
+.segmentos button{flex:1;background:none;border:0;border-radius:9px;min-height:44px;padding:6px 4px;font-size:16px;color:var(--mute)}
+.segmentos button.marcado{background:var(--bg);color:var(--ink)}
+label.meta{justify-content:space-between}.meta select{width:auto;min-width:72px;margin:0}
+.fixo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:3;background:var(--bg);padding:1px 0 4px}.fixo button.principal{margin:8px 0}.fixo .erro:empty{display:none}.fixo .principal:disabled{opacity:1;background:var(--faixa);color:var(--mute)}
+.convite{min-height:76px}.estado{min-height:1.45em}.perigo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:32px;padding-top:12px;border-top:1px solid var(--linha)}
+button.novo{text-align:center;margin-top:16px}
+.quatro-iguais{display:grid;grid-template-columns:repeat(4,1fr)}.quatro-iguais button{padding:10px 0;font-size:16px}
 .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #abas{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--linha);padding:4px 8px env(safe-area-inset-bottom);z-index:5}
 #abas button{flex:1;display:grid;justify-items:center;gap:2px;background:none;border:0;padding:6px 2px;font-size:12px;color:var(--mute)}
@@ -130,8 +145,8 @@ svg.mic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:8px;fill:no
 /* maestro: chave de visão e aviso de "em validação" */
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #visao{display:flex;background:var(--faixa);border-radius:12px;padding:3px}
-#visao button{background:none;border:0;border-radius:9px;min-height:36px;padding:4px 12px;font-size:15px}
-#visao button.marcado{background:var(--bg)}
+#visao button{position:relative;background:none;border:0;border-radius:9px;min-height:38px;padding:4px 12px;font-size:15px}
+#visao button.marcado{background:var(--bg)}#visao button::after{content:'';position:absolute;inset:-4px 0}
 .validar{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#d92d20;color:#fff;font:700 13px/1 var(--f);vertical-align:-4px;margin-left:8px}
 .atalho{position:relative}.atalho .validar{position:absolute;top:-2px;left:50%;margin-left:16px;border:2px solid var(--bg);width:22px;height:22px}
 .legenda{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}.legenda .validar{margin:0}
@@ -174,8 +189,8 @@ button.repetir{margin:4px 0 10px}
 body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
 .estudo{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px)}
 .estudo .barra{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:none}
-.estudo .barra button{min-height:38px;padding:4px 11px;font-size:15px;white-space:nowrap}
-.estudo .barra button.tocar{min-width:52px}
+.estudo .barra button{min-height:44px;min-width:44px;padding:4px 11px;font-size:15px;white-space:nowrap}
+.estudo .barra button.tocar{min-width:56px}.estudo .barra button.fechar{font-size:30px;line-height:1;padding:0 8px 4px 0;color:var(--ink)}
 .grupo-botoes{display:flex;gap:4px;margin-left:auto}
 .grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
@@ -207,7 +222,7 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .resultado>button:first-of-type{margin-top:auto}
 .musica .realce.minha{background:rgba(128,128,128,.17)}
 .vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
-.peca{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;padding:8px 10px;font-size:15px}
+.peca{display:flex;gap:8px;align-items:center;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;min-height:44px;min-width:78px;padding:8px 10px;font-size:15px}
 .filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.filtros select{padding:10px 6px;font-size:15px}
 .painel{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;max-height:75%;overflow:auto;
   min-height:calc(var(--vaga) + env(safe-area-inset-bottom) + 30px);padding:14px max(16px,calc(50% - 294px)) calc(env(safe-area-inset-bottom) + 16px);
@@ -222,6 +237,11 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 /* Botão que sai de cena no meio do exercício continua ocupando o lugar, para nada andar. */
 .exercicio .corpo button[hidden]:not(.ouvir),.palco button[hidden]:not(.ouvir):not(.entrar-deitado){display:block!important;visibility:hidden}
 .escada.longa{gap:3px}.escada.longa .degrau{min-height:29px;padding:1px 6px;font-size:15px}
+
+/* movimento: o botão afunda de leve no toque; quem pede menos movimento no iPhone não vê deslocamentos. */
+button{transition:transform .12s cubic-bezier(.23,1,.32,1)}
+button:active:not(:disabled):not(.teclado button):not(.pad){transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){button,.seta{transition:none}button:active:not(:disabled):not(.pad){transform:none}.bola-mic.ouvindo{animation:none}}
 
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
@@ -367,6 +387,9 @@ function pintar(parte='app'){
   const tema=temaDe(parte);document.documentElement.dataset.tema=tema;
   document.querySelector('meta[name=theme-color]').content=tema==='escuro'?'#1a1716':'#fbf8f2';
 }
+
+// No iPhone, o ":active" (o botão que afunda no toque) só funciona com um ouvinte de toque.
+document.addEventListener('touchstart',()=>{},{passive:true});
 
 // ---------- Datas ----------
 const diaDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1902,7 +1925,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 38 · nada aqui fica registrado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 39 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){

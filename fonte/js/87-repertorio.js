@@ -154,6 +154,8 @@ async function telaPeca(peca){
       const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
       realce.style.cssText=`top:${de-base.top}px;height:${ate-de}px`;
     }
+    const p=caixa(partitura);
+    cursor.style.top=p.top-base.top+'px';cursor.style.height=p.height+'px';
     irPara(faixa);
   }
   function xDe(t){
