@@ -34,6 +34,8 @@ Uma regra nova ou mudada entra aqui. O repositório é público: nada de chaves,
 - A voz do próprio cantor tem sempre um fundo cinza claro.
 - Tela de estudo sempre deitada: com o celular em pé ela se gira pelo estilo (o iPhone não trava a posição).
   Quem mede caixas ali mede com a classe "medindo" (sem o giro); o arrasto girado é feito no app.
-- Na barra, embaixo (um toque): voltar um pouco, tocar, início e partes, ouvir junto ou separado, dar a nota.
-  No painel ⚙ (dois toques): voz, andamento, tamanho, som, desenho. Botão novo entra no painel, salvo se
+- Na barra, embaixo (um toque): voz, partes, voltar um pouco, tocar, ouvir junto ou separado, dar a nota.
+  No painel ⚙ (dois toques): andamento, tamanho, som, desenho. Botão novo entra no painel, salvo se
   for usado no meio do estudo.
+- Mão direita, celular deitado: o que se usa cantando fica no canto inferior direito (tocar no canto, voltar
+  ao lado); o que se escolhe antes, à esquerda.

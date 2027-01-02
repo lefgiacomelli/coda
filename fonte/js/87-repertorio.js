@@ -127,7 +127,9 @@ async function telaPeca(peca){
   const saltar=t=>{const ia=!!tocando;pausar();irPara(t);if(ia)comecar()};
   // Partes da peça (estrofes e refrão, sempre em sequência): um bloquinho leva ao começo de cada uma.
   const partes=(partitura.dataset.partes||'').split(',').filter(Boolean).map(p=>{const[nome,t]=p.split('=');return{nome,t:+t}});
-  const atalhos=h('div',{className:'grupo-partes'},botao('⏮',()=>saltar(0)),[...new Set(partes.map(p=>p.nome))].sort((a,b)=>(a==='R')-(b==='R')||a-b).map(nome=>botao(nome,()=>{
+  // O ⏮ só aparece quando nenhuma estrofe já leva ao começo.
+  const doComeco=partes.some(p=>p.nome!=='R'&&p.t<1e-3);
+  const atalhos=h('div',{className:'grupo-partes'},!doComeco&&botao('⏮',()=>saltar(0)),[...new Set(partes.map(p=>p.nome))].sort((a,b)=>(a==='R')-(b==='R')||a-b).map(nome=>botao(nome,()=>{
     // O refrão repete: vai ao próximo a partir de onde está.
     const iguais=partes.filter(p=>p.nome===nome);saltar((iguais.find(p=>p.t>faixa+1e-3)||iguais[0]).t);
   })));
@@ -138,12 +140,20 @@ async function telaPeca(peca){
     const ids=Object.keys(OUVIR);ouvir=ids[(ids.indexOf(ouvir)+1)%ids.length];guardado.gravar('rep.ouvir',ouvir);desenharControles();recomecar()},'modo');
   const tom=botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>ehMinha(s.voz)&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)});
   tom.setAttribute('aria-label','Dar a nota');
+  // A própria voz, a um toque.
+  const vozes=coro.map(id=>{
+    const b=botao(NAIPES[id],()=>{if(voz===id)return;voz=id;if(!minhaVoz)guardado.gravar('voz',id);medir();desenharControles();recomecar()});
+    b.setAttribute('aria-label',VOZES[id].nome);return[id,b];
+  });
   // O que se escolhe uma vez e se deixa fica a dois toques, num painel.
   const ajustes=h('div',{className:'ajustes',hidden:true});
   const abrir=botao('⚙︎',()=>{ajustes.hidden=!ajustes.hidden;desenharControles()},'engrenagem');
   abrir.setAttribute('aria-label','Ajustes da música');
-  const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),voltar,tocar,atalhos,
-    h('span',{className:'folga'}),coro.length>1&&modo,tom,abrir);
+  // Pensada para o celular deitado e a mão direita: o que se usa cantando fica no canto direito, com
+  // voltar e tocar lado a lado; o que se escolhe antes, à esquerda. Nada muda de lugar ao tocar.
+  const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),abrir,
+    coro.length>1&&h('div',{className:'grupo-vozes'},vozes.map(x=>x[1])),tom,
+    h('span',{className:'folga'}),coro.length>1&&modo,atalhos,voltar,tocar);
   if(coro.length<2)ouvir='juntas';
   const tela=h('div',{className:'estudo'},rolo,barra,ajustes);
 
@@ -155,8 +165,8 @@ async function telaPeca(peca){
   }
   function desenharControles(){
     modo.textContent=OUVIR[ouvir];
+    for(const[id,b]of vozes){b.classList.toggle('marcado',id===voz);b.setAttribute('aria-pressed',id===voz)}
     ajustes.replaceChildren(...[
-      coro.length>1&&linha('Voz',coro.map(id=>[NAIPES[id],id===voz,()=>{voz=id;if(!minhaVoz)guardado.gravar('voz',id);medir();recomecar()},VOZES[id].nome])),
       linha('Andamento',[60,75,90,100,115].map(v=>[v+'%',v===ritmo,()=>{ritmo=v;guardado.gravar('rep.ritmo',v);recomecar()}])),
       linha('Tamanho',[75,100,125,150].map(v=>[v+'%',v===tamanho,()=>{tamanho=v;guardado.gravar('rep.tamanho',v);medir();verMinhaPauta()}])),
       maestro&&linha('Som',[['Piano',!comVoz],['Voz',comVoz]].map(([rotulo,ligado],i)=>[rotulo,ligado,()=>{const ia=!!tocando;pausar();comVoz=!!i;guardado.gravar('rep.som',comVoz?'voz':'');if(ia)comecar()}])),

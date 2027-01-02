@@ -191,11 +191,17 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 /* A barra fica embaixo, ao alcance dos polegares, numa linha só: nada muda de lugar. */
 .estudo .barra{display:flex;align-items:center;gap:6px;flex:none;padding:4px 0}
 .estudo .barra button{flex:none;min-height:46px;min-width:46px;margin:0;padding:4px 11px;font-size:16px;white-space:nowrap}
-.estudo .barra button.tocar{min-width:72px;font-size:20px}.estudo .barra button.fechar{min-width:40px;font-size:30px;line-height:1;padding:0 4px 4px 0;color:var(--ink)}
-.estudo .barra button.modo{min-width:124px}.estudo .barra button.engrenagem{font-size:22px}
-.folga{flex:1}
-.grupo-partes{display:flex;gap:4px;min-width:0;overflow-x:auto}.estudo .barra .grupo-partes button{min-width:44px;padding:4px 8px;border-color:var(--linha)}
-.ajustes{position:absolute;right:0;bottom:58px;z-index:10;max-width:100%;max-height:calc(100% - 62px);overflow:auto;padding:10px 12px;background:var(--bg);border:1px solid var(--linha);border-radius:16px;box-shadow:0 6px 24px #0003}
+.estudo .barra button.tocar{min-width:68px;font-size:20px}.estudo .barra button.fechar{min-width:44px;font-size:30px;line-height:1;padding:0 4px 4px 0;color:var(--ink)}
+.estudo .barra button.modo{width:76px;padding:2px 4px;font-size:14px;line-height:1.2;white-space:normal}.estudo .barra button.engrenagem{font-size:22px}
+.estudo .barra .folga{flex:1}
+/* Voz e partes: botões encostados, num grupo só. */
+.grupo-vozes,.grupo-partes{display:flex;min-width:0}.grupo-vozes{flex:none}.grupo-partes{overflow-x:auto}
+.estudo .barra .grupo-vozes button,.estudo .barra .grupo-partes button{min-width:44px;padding:4px;border-radius:0;border:1px solid var(--linha);border-left-width:0}
+.estudo .barra div>button:first-child{border-left-width:1px;border-radius:12px 0 0 12px}.estudo .barra div>button:last-child{border-radius:0 12px 12px 0}
+.estudo .barra div>button:only-child{border-radius:12px}
+/* Voltar e tocar, lado a lado, com folga para não errar. */
+.estudo .barra button.tocar{margin-left:4px}
+.ajustes{position:absolute;left:0;bottom:58px;z-index:10;max-width:100%;max-height:calc(100% - 62px);overflow:auto;padding:10px 12px;background:var(--bg);border:1px solid var(--linha);border-radius:16px;box-shadow:0 6px 24px #0003}
 .ajustes[hidden]{display:none}
 .ajuste{display:flex;align-items:center;gap:10px;margin:0 0 6px}.ajuste:last-child{margin:0}.ajuste>span{width:84px;font-size:14px;color:var(--mute)}
 .ajuste>div{display:flex;gap:4px}.ajuste button{min-height:44px;min-width:52px;margin:0;padding:4px 10px;font-size:15px}
@@ -1965,7 +1971,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 48 · nada aqui fica registrado.'));
+    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 49 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
