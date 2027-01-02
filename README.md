@@ -9,6 +9,7 @@ App de treinamento de percepção. Edite em `fonte/` e rode `python3 fonte/gerar
 - **Validação:** o maestro vê todos os exercícios; os sem liberação levam um "!" e o cantor não os vê. A lista liberada fica em `codigos/_exercicios`.
 - **Ao alcance do polegar:** respostas, avançar e repetir ficam embaixo, juntos; o alto é só para olhar. Todo botão `.ouvir` desce para o rodapé (`baixarOuvir`, em `55-comum.js`); `.ficam` mantém no lugar.
 - **Regra de animação:** o que se move na tela anima a 60 quadros por segundo (`requestAnimationFrame`); só reduzir para 30 se pesar no iPhone.
+- **Regras de tela:** o que a pessoa vai tocar não muda de lugar (espaço reservado para resultado, código e avisos). Movimento só para mostrar o que aconteceu (painel que sobe, bloco que troca de posição, botão que afunda no toque), em torno de 200 ms, com saída suave, e sem deslocamento para quem pede menos movimento no iPhone. Alvos de toque com 44 px. Detalhe fica recolhido até ser pedido.
 - **Repertório:** `ferramentas/acervo.py` publica em `acervo/` as partituras e o índice **cifrados** (AES-GCM); a chave não está no repositório nem no banco, e nenhuma partitura vai em claro. O maestro escolhe o que o coro vê (`codigos/_repertorio`). Tela em `fonte/js/87-repertorio.js`; geração em `ferramentas/partitura.py` e `ferramentas/estudo.ily`.
 - `fonte/js/`: os arquivos entram na página em ordem de nome.
   - `10-musica`, `20-som`, `30-microfone`, `40-pauta`, `50-teclado`: elementos fixos.
