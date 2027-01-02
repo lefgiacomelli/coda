@@ -105,6 +105,25 @@ function palavraEmSons(silabas,lingua){
   });
 }
 
+// ---------- Pronúncia escrita na partitura (X-SAMPA, data-f) ----------
+// Quando a peça traz a pronúncia, vale ela e as regras acima ficam de reserva. O sintetizador ainda não tem
+// é, ó nem nasais: caem na vogal oral mais próxima (ao criá-los, trocar aqui).
+const SOM_DO_SIMBOLO={S:'ʃ',Z:'ʒ',tS:'tʃ',dZ:'dʒ',J:'ɲ',N:'ŋ',L:'ʎ','4':'ɾ',R:'ʁ',dz:'z','j~':'j','w~':'w'};
+const VOGAL_DO_SIMBOLO={a:'a',E:'e',e:'e',i:'i',O:'o',o:'o',u:'u','6~':'a','e~':'e','i~':'i','o~':'o','u~':'u'};
+
+// O texto de uma nota em sílabas de som: quase sempre uma; várias na recitação e em "pe~lo".
+function deXsampa(texto){
+  return texto.split(/[ .]+/).filter(Boolean).map(t=>{
+    const cons=[],coda=[];let vogal=null,nasal=false;
+    for(const x of t.replace('"','').match(/tS|dZ|ts|dz|[6eiouwj]~|./g)||[]){
+      if(!vogal&&VOGAL_DO_SIMBOLO[x]){vogal=VOGAL_DO_SIMBOLO[x];nasal=x.endsWith('~')}
+      else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||x);
+    }
+    if(nasal&&!coda.some(c=>'mnŋ'.includes(c)))coda.push('ŋ');
+    return{cons,vogal,coda};
+  });
+}
+
 // ---------- A voz que canta a letra ----------
 // O sintetizador (voz.js: vogais por fonte e filtro, consoantes sobre elas, sem gravação) roda fora da tela,
 // trecho a trecho, cada voz separada. O som começa quando os primeiros segundos estão prontos.
@@ -118,6 +137,10 @@ function trechosDaVoz(notas,silabas,voz,lingua,seg){
     const palavra=daVoz.slice(i,j+1);
     palavraEmSons(palavra.map(s=>s.x),lingua).forEach((p,n)=>som.set(chave(palavra[n].t),{...p,fimDePalavra:n===palavra.length-1,pontua:/[,.;:!?]\W*$/.test(palavra[n].x)}));
     i=j+1;
+  }
+  for(const s of daVoz)if(s.f){ // a pronúncia da peça manda
+    const partes=deXsampa(s.f),antes=som.get(chave(s.t));
+    if(partes.length)som.set(chave(s.t),{...partes[0],partes,fimDePalavra:antes.fimDePalavra,pontua:antes.pontua});
   }
   const linha=[];
   for(const n of notas.filter(n=>n.voz===voz).sort((a,b)=>a.t-b.t||b.midi-a.midi)){
@@ -134,8 +157,19 @@ function trechosDaVoz(notas,silabas,voz,lingua,seg){
     const prox=linha[i+1],ultima=!prox||prox.s||prox.t-(n.t+n.d)>.05; // a consoante final vai na última nota da sílaba
     const total=(prox?Math.min(n.d,prox.t-n.t):n.d)*seg,cons=n.s?n.s.cons:[];
     const fecho=ultima&&coda.length?Math.min(total*.4,.09*coda.length):0;
+    const partes=n.s?.partes;
+    if(partes?.length>1){ // várias sílabas numa nota só: dividem o tempo por igual
+      const cada=total/partes.length;
+      partes.forEach((p,k)=>{
+        const f=p.coda.length&&(k<partes.length-1||ultima)?Math.min(cada*.4,.09*p.coda.length):0;
+        trecho.silabas.push({cons:p.cons,vogal:p.vogal||vogal,midi:n.midi,dur:cada-f});
+        if(f)trecho.silabas.push({cons:p.coda,vogal:null,midi:n.midi,dur:f,coda:true});
+      });
+      vogal=partes[partes.length-1].vogal||vogal;coda=partes[partes.length-1].coda;
+    }else{
     trecho.silabas.push({cons,vogal,midi:n.midi,dur:total-fecho});
     if(fecho)trecho.silabas.push({cons:coda,vogal:null,midi:n.midi,dur:fecho,coda:true});
+    }
     const atual=n.s||antes?.s;
     antes={t:n.t,d:n.d,s:atual,fecha:prox?.s&&atual?.fimDePalavra?atual:null};
     trecho.fim=n.t+n.d;dura+=total;

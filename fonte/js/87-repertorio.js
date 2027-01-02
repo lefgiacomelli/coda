@@ -89,7 +89,7 @@ function notasDaPartitura(svgEl){
     if(n.liga&&antes&&Math.abs(antes.t+antes.d-n.t)<1e-3)antes.d+=n.d;
     else sons.push(aberto[n.voz+n.midi]={voz:n.voz,t:n.t,d:n.d,midi:n.midi});
   }
-  const silabas=[...svgEl.querySelectorAll('g.s[data-v]')].map(g=>({v:g.dataset.v,t:+g.dataset.t,x:g.dataset.x,h:!!g.dataset.h}));
+  const silabas=[...svgEl.querySelectorAll('g.s[data-v]')].map(g=>({v:g.dataset.v,t:+g.dataset.t,x:g.dataset.x,f:g.dataset.f,h:!!g.dataset.h}));
   return{notas,sons,silabas,fim:Math.max(...notas.map(n=>n.t+n.d)),bpm:notas[0].bpm};
 }
 
