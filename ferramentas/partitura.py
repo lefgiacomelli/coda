@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Gera a partitura de estudo da Coda (uma linha só, em SVG) a partir do sistema de repertório.
 
-    python3 ferramentas/partitura.py CAMINHO/sistema-repertorio exemplo-satb ave-verum
+    python3 ferramentas/partitura.py CAMINHO/sistema-repertorio exemplo-satb ave-verum [partes]
+
+As partes (bloquinhos 1, 2, 3, R) saem sozinhas em peças com letra, letraII... ou com verso e
+refrão (montar-voz). Nas outras, informe "R=0,1=32" (momento em semínimas).
 
 Usa o conteúdo (partituras/<canto>/musica.ily) e o estilo "finale" de lá, sem alterar nada.
 Cada cabeça de nota sai marcada no SVG com voz, momento, duração, altura e andamento:
@@ -13,6 +16,58 @@ aponte o nome "Garamond" para ela no fontconfig, senão o espaçamento da letra 
 O repositório da Coda é público: só entram aqui peças em domínio público ou de exemplo.
 """
 import pathlib, re, subprocess, sys
+
+# Regra da Coda: nunca duas linhas de letra sob a pauta. A música se repete por extenso,
+# uma estrofe depois da outra; o app salta entre as partes pelos bloquinhos 1, 2, 3, R.
+ANTES = r'''
+%% peças com verso e refrão (montar-voz): o sistema já as escreve por extenso; aqui só se anotam as partes
+#(define estudo-partes '())
+#(define (seminimas m) (exact->inexact (* 4 (ly:moment-main (ly:music-length m)))))
+#(define montar-voz-do-sistema montar-voz)
+#(define (montar-voz verso refrao n)
+   (if (null? estudo-partes)
+       (let ((lv (seminimas verso)) (lr (seminimas refrao)))
+         (set! estudo-partes
+               (append-map (lambda (i) (list (cons (number->string (+ i 1)) (* i (+ lv lr)))
+                                             (cons "R" (+ (* i (+ lv lr)) lv))))
+                           (iota n)))))
+   (montar-voz-do-sistema verso refrao n))
+'''
+
+DEPOIS = r'''
+%% peças com estrofes empilhadas (letra, letraII...): repete a música, uma estrofe por vez
+#(let ((nomes (filter var '(letra letraII letraIII letraIV letraV letraVI)))
+       (vozes (filter var '(soprano contralto tenor baixo))))
+   (if (> (length nomes) 1)
+       (let* ((n (length nomes))
+              (len (seminimas (var (car vozes))))
+              (repetir (lambda (m)
+                         (make-sequential-music
+                          (append-map (lambda (i) (list (ly:music-deep-copy m)
+                                                        (barra (if (= i (- n 1)) "|." "||"))))
+                                      (iota n)))))
+              (juntar (lambda (de)
+                        (make-sequential-music
+                         (append-map (lambda (nome i)
+                                       (let ((num (format #f "~a." (+ i 1))))
+                                         (list #{ \lyricmode { \set stanza = #num } #}
+                                               (ly:music-deep-copy (de nome)))))
+                                     nomes (iota n)))))
+              (letras (map (lambda (v) (cons v (juntar (lambda (nome) (letra-da-voz nome (symbol->string v))))))
+                           vozes))
+              (comum (juntar var)))
+         (set! estudo-partes (map (lambda (i) (cons (number->string (+ i 1)) (* i len))) (iota n)))
+         (for-each (lambda (nome) (if (var nome) (ly:parser-define! nome (repetir (var nome)))))
+                   '(soprano contralto tenor baixo cifras marcas))
+         (ly:parser-define! 'letra comum)
+         (for-each (lambda (par)
+                     (ly:parser-define! (string->symbol (string-append "letra" (string-capitalize (symbol->string (car par)))))
+                                        (cdr par)))
+                   letras)
+         (for-each (lambda (nome) (ly:parser-define! nome #f)) (cdr nomes))
+         (ly:parser-define! 'estrofesEscolhidas #f))))
+#(ly:message "PARTES ~a;" (string-join (map (lambda (p) (format #f "~a=~a" (car p) (cdr p))) estudo-partes) ","))
+'''
 
 MARCAS = r'''
 %% Estudo: um único sistema horizontal, sem cabeçalho, com as notas marcadas para o app.
@@ -54,6 +109,14 @@ MARCAS = r'''
      ((staff-symbol-interface engraver grob source)
       (ly:grob-set-property! grob 'output-attributes
         (list (cons 'class "pauta") (cons 'data-v (ly:context-id context))))))))
+#(define (Silaba_estudo_engraver context)
+   (make-engraver
+    (acknowledgers
+     ((lyric-syllable-interface engraver grob source)
+      (ly:grob-set-property! grob 'output-attributes
+        (list (cons 'class "s")
+              (cons 'data-t (number->string
+                             (exact->inexact (* 4 (ly:moment-main (ly:context-current-moment context))))))))))))
 \paper {
   page-breaking = #ly:one-line-auto-height-breaking
   top-margin = 2\mm bottom-margin = 2\mm left-margin = 2\mm right-margin = 2\mm
@@ -62,33 +125,56 @@ MARCAS = r'''
 \layout {
   \context { \Voice \consists #Estudo_engraver }
   \context { \Staff \consists #Pauta_estudo_engraver }
+  \context { \Lyrics \consists #Silaba_estudo_engraver }
+  %% no celular as pautas ficam mais juntas que no papel (lá, 12 espaços de centro a centro)
+  \context { \Lyrics
+    \override VerticalAxisGroup.nonstaff-relatedstaff-spacing = #'((basic-distance . 5.8) (minimum-distance . 5.8) (padding . -100) (stretchability . 0))
+    \override VerticalAxisGroup.nonstaff-unrelatedstaff-spacing = #'((basic-distance . 5) (minimum-distance . 5) (padding . -100) (stretchability . 0))
+  }
+  \context { \ChoirStaff
+    \override StaffGrouper.staff-staff-spacing = #'((basic-distance . 10.8) (minimum-distance . 10.8) (padding . -100) (stretchability . 0))
+    \override StaffGrouper.staffgroup-staff-spacing = #'((basic-distance . 10.8) (minimum-distance . 10.8) (padding . -100) (stretchability . 0))
+  }
 }
 '''
 
-def main(sistema, canto, saida):
+def main(sistema, canto, saida, partes=''):
     sistema = pathlib.Path(sistema).resolve()
     sys.path.insert(0, str(sistema / 'gerador'))
     import gerar
     meta = gerar.ler_meta(canto)
     ly = gerar.montar_ly(meta, 'coro-quatro-pautas', None, None, None, avulsa=False,
                          sem_titulo=True, quebras=False, estilo='finale')
-    antes, modelo = ly.rstrip('\n').rsplit('\n', 1)
+    linhas = ly.rstrip('\n').split('\n')
+    fonte = gerar.ly_path(meta['pasta'] / meta.get('fonte', 'musica.ily'))
+    i = linhas.index(f'\\include "{fonte}"')   # ANTES entra antes do conteúdo; DEPOIS e MARCAS, antes do modelo
+    antes, conteudo, modelo = '\n'.join(linhas[:i]), '\n'.join(linhas[i:-1]), linhas[-1]
     pasta = sistema / 'saida' / canto
     pasta.mkdir(parents=True, exist_ok=True)
     arq = pasta / 'estudo.ly'
-    arq.write_text('\n'.join([antes, MARCAS, modelo, '']), encoding='utf-8')
-    gerar.rodar_lilypond(arq, ['svg'])
+    arq.write_text('\n'.join([antes, ANTES, conteudo, DEPOIS, MARCAS, modelo, '']), encoding='utf-8')
+    mensagens = gerar.rodar_lilypond(arq, ['svg'])
+    achadas = re.search(r'PARTES ([^;\n]*);', mensagens)
+    partes = partes or (achadas.group(1) if achadas else '')
     svg = arq.with_suffix('.svg').read_text(encoding='utf-8')
     if 'class="n"' not in svg:
         sys.exit('Nenhuma nota marcada no SVG.')
     # sem os elos "textedit://" (trazem caminhos do computador) e com a cor do tema do app
     svg = re.sub(r'<a [^>]*textedit:[^>]*>\s*|\s*</a>', '', svg)
     svg = re.sub(r'<style.*?</style>', '', svg, flags=re.S)
+    # cada parte tem de começar com uma sílaba por voz que canta ali; senão a letra escorregou
+    for parte in filter(None, partes.split(',')):
+        nome, t = parte.split('=')
+        notas = len(set(re.findall(rf'data-v="(\w+)" data-t="{float(t)}"', svg)))
+        silabas = svg.count(f'class="s" data-t="{float(t)}"')
+        if silabas < notas:
+            print(f'ATENÇÃO: parte {nome} (semínima {t}): {notas} vozes cantam e há {silabas} sílabas. Confira a letra.')
+    svg = svg.replace('<svg ', f'<svg data-partes="{partes}" ', 1)
     destino = pathlib.Path(__file__).resolve().parent.parent / 'repertorio' / f'{saida}.svg'
     destino.write_text(svg, encoding='utf-8')
     print(destino, len(svg), 'bytes;', svg.count('class="n"'), 'notas')
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         sys.exit(__doc__)
     main(*sys.argv[1:])

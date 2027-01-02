@@ -39,13 +39,20 @@ async function telaPeca(peca){
   const realce=h('i',{className:'realce'}),cursor=h('i',{className:'cursor'}),
     folha=h('div',{className:'musica'},realce,partitura,cursor),rolo=h('div',{className:'rolo'},folha);
   const tocar=botao('▶',()=>tocando?pausar():comecar(),'tocar');
+  // Partes da peça (estrofes e refrão, sempre em sequência): um bloquinho leva ao começo de cada uma.
+  const partes=(partitura.dataset.partes||'').split(',').filter(Boolean).map(p=>{const[nome,t]=p.split('=');return{nome,t:+t}});
+  const atalhos=h('div',{className:'grupo-partes'},[...new Set(partes.map(p=>p.nome))].sort((a,b)=>(a==='R')-(b==='R')||a-b).map(nome=>botao(nome,()=>{
+    // O refrão repete: vai ao próximo a partir de onde está.
+    const iguais=partes.filter(p=>p.nome===nome),alvo=iguais.find(p=>p.t>faixa+1e-3)||iguais[0];
+    const ia=!!tocando;pausar();irPara(alvo.t);if(ia)comecar();
+  })));
   const naipes=h('div',{className:'grupo-botoes'}),modo=botao('',()=>{
     const ids=Object.keys(OUVIR);ouvir=ids[(ids.indexOf(ouvir)+1)%ids.length];guardado.gravar('rep.ouvir',ouvir);desenharControles();recomecar()});
   const velocidade=botao('',()=>{const v=[60,75,90,100,115];ritmo=v[(v.indexOf(ritmo)+1)%v.length];guardado.gravar('rep.ritmo',ritmo);desenharControles();recomecar()});
   const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),
     botao('⏮',()=>{const ia=!!tocando;pausar();irPara(0);if(ia)comecar()}),tocar,
     botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>s.voz===voz&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)}),
-    naipes,modo,velocidade);
+    atalhos,naipes,modo,velocidade);
   const tela=h('div',{className:'estudo'},barra,rolo,h('p',{className:'deitar mute'},'Deite o celular para ver mais música.'));
 
   function desenharControles(){
@@ -72,7 +79,7 @@ async function telaPeca(peca){
     const pauta=partitura.querySelector(`g.pauta[data-v="${voz}"]`);
     if(pauta){
       const c=caixa(pauta),outras=[...partitura.querySelectorAll('g.pauta')].map(e=>caixa(e).top).filter(y=>y>c.bottom);
-      const de=c.top-c.height*.8,ate=outras.length?Math.min(...outras)-c.height*.6:base.bottom;
+      const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
       realce.style.cssText=`top:${de-base.top}px;height:${ate-de}px`;
     }
     irPara(faixa);

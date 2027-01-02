@@ -176,6 +176,7 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .estudo .barra button{min-height:38px;padding:4px 11px;font-size:15px;white-space:nowrap}
 .estudo .barra button.tocar{min-width:52px}
 .grupo-botoes{display:flex;gap:4px;margin-left:auto}
+.grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .musica{position:relative;height:100%;width:max-content;padding-right:40vw;cursor:pointer}
 .musica svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
@@ -1771,7 +1772,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 26 · nada aqui fica registrado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 27 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
