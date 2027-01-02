@@ -8,9 +8,9 @@ const FIREBASE={
 };
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 const DIAS_DE_HISTORICO=90;
-// Sem 0/O, 1/I/L, para não confundir ao digitar.
-const LETRAS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const novoCodigo=()=>Array.from(crypto.getRandomValues(new Uint32Array(8)),n=>LETRAS[n%LETRAS.length]).join('');
+// Seis números: fácil de ditar, digitar e copiar no WhatsApp.
+const novoCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,'0');
+const codigoAtual=c=>/^\d{6}$/.test(c.codigo);
 const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 // ---------- Cópia local ----------
@@ -101,7 +101,7 @@ async function conectar(){
   function entrar(mensagem){
     apagarCopia();pintar();app.modo=null;listaDeCantores=null;app.simulando=false;trocaDeVisao();
     $abas.hidden=true;$titulo.textContent='{{NOME}}';
-    const campo=h('input',{placeholder:'Seu código',autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:12});
+    const campo=h('input',{placeholder:'Seu código',autocomplete:'off',inputMode:'numeric',spellcheck:false,maxLength:12});
     const erro=h('p',{className:'erro'},mensagem||'');
     const ok=h('button',{type:'submit',className:'principal'},'Entrar');
     mostrar(h('form',{onsubmit:async ev=>{
@@ -170,21 +170,31 @@ async function conectar(){
     }catch(e){if(naTela)return console.error(e);return falhouAqui(e,inicioRegente)}
     app.sair=sair;if(!app.simulando)app.modo='regente';
     try{app.liberados=await lerLiberados()}catch(e){console.error(e)}
+    // Um código curto pode repetir: sorteia até achar um que ninguém usa.
+    const codigoLivre=async()=>{let c;do c=novoCodigo();while((await F.getDoc(doc('codigos',c))).exists());return c};
+    let listando=null;
     banco={
       liberar:ids=>F.setDoc(doc('codigos','_exercicios'),{liberados:ids}),
-      async listar(){
-        const cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({...d.data(),id:d.id}));
-        await Promise.all(cantores.map(async c=>c.treinos=await lerTreinos(c.id)));
-        return cantores;
+      // Um pedido de cada vez, para a troca de códigos antigos não rodar em dobro.
+      listar(){
+        return listando||=(async()=>{
+          const cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({...d.data(),id:d.id}));
+          // Códigos do formato antigo (letras) são trocados por um de seis números.
+          if(navigator.onLine)for(const c of cantores.filter(c=>!codigoAtual(c))){
+            try{await banco.trocarCodigo(c)}catch(e){console.error(e)}
+          }
+          await Promise.all(cantores.map(async c=>c.treinos=await lerTreinos(c.id)));
+          return cantores;
+        })().finally(()=>listando=null);
       },
       async criar(nome){
-        const ref=F.doc(col('cantores')),codigo=novoCodigo(),lote=F.writeBatch(db);
+        const ref=F.doc(col('cantores')),codigo=await codigoLivre(),lote=F.writeBatch(db);
         lote.set(ref,{nome,codigo,atribuidos:[]});lote.set(doc('codigos',codigo),{cantorId:ref.id});
         await lote.commit();return{id:ref.id,nome,codigo,treinos:[]};
       },
       salvar:(id,dados)=>F.updateDoc(doc('cantores',id),dados),
       async trocarCodigo(c){
-        const codigo=novoCodigo(),lote=F.writeBatch(db);
+        const codigo=await codigoLivre(),lote=F.writeBatch(db);
         lote.delete(doc('codigos',c.codigo));lote.set(doc('codigos',codigo),{cantorId:c.id});lote.update(doc('cantores',c.id),{codigo});
         await lote.commit();c.codigo=codigo;
       },

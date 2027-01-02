@@ -89,11 +89,11 @@ function contaDoCantor(c){
     if(!confirm(`Remover ${c.nome} e todo o histórico? Não dá para desfazer.`))return;
     try{await banco.remover(c);listaDeCantores=null;telaCantores()}catch(e){falhouAqui(e,telaCantores)}
   };
-  // Convite pronto para o WhatsApp. O código entre crases aparece lá como código.
+  // Convite pronto para o WhatsApp. O código fica sozinho na linha, para copiar fácil.
   const convite=['Oi! Este é o app de treino do coro.','',
     '1. Abra este link no Safari:',location.origin+location.pathname,'',
     '2. Ponha o app na Tela de Início, como a página ensina, e abra pelo ícone.','',
-    '3. Entre com o seu código:','`'+c.codigo+'`'].join('\n');
+    '3. Entre com o seu código:',c.codigo].join('\n');
   const reserva=h('textarea',{hidden:true,rows:10,readOnly:true});
   const copia=(rotulo,texto,classe)=>{const b=botao(rotulo,async()=>{
     try{await navigator.clipboard.writeText(texto);b.textContent='Copiado';setTimeout(()=>b.textContent=rotulo,2000)}
