@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publica o acervo do sistema de repertório na Coda, cifrado.
 
-    python3 ferramentas/acervo.py CAMINHO/sistema-repertorio ARQUIVO_DA_CHAVE [--prontos PASTA]
+    python3 ferramentas/acervo.py CAMINHO/sistema-repertorio ARQUIVO_DA_CHAVE [--prontos PASTA | --so-textos]
 
 O repositório da Coda é público e o acervo tem harmonizações protegidas: nada aqui vai em claro.
 Cada partitura é comprimida e cifrada (AES-256-GCM) em acervo/<nome sem sentido>.bin, e o índice
@@ -14,6 +14,7 @@ import gzip, hashlib, hmac, json, os, pathlib, re, secrets, sys, tomllib
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+import converter
 import partitura
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -62,6 +63,27 @@ def ficha(pasta):
     return {'titulo': titulo.replace(' (exemplo)', ''), 'autor': autor, 'autores': autores,
             'momento': momento(titulo, (meta.get('modelos') or [''])[0]), 'revisar': revisar}
 
+def juntar_texto(chave, sistema, f, destino):
+    """O texto leve da peça, que o app monta no aparelho (converter.py)."""
+    try:
+        texto = converter.converter(sistema, f['id'])
+    except (Exception, SystemExit) as e:
+        print('SEM TEXTO', f['id'], e)
+        return
+    f['texto'] = nome_cifrado(chave, f['id'] + '.coda')
+    cifrar(chave, destino / f['texto'], texto)
+
+def so_textos(sistema, arquivo_chave):
+    """Acrescenta os textos ao acervo já publicado, sem gerar de novo as partituras."""
+    sistema = pathlib.Path(sistema).resolve()
+    chave, destino = chave_de(arquivo_chave), RAIZ / 'acervo'
+    dados = (destino / 'indice.bin').read_bytes()
+    indice = json.loads(gzip.decompress(AESGCM(chave).decrypt(dados[:12], dados[12:], None)))
+    for f in indice:
+        juntar_texto(chave, sistema, f, destino)
+    cifrar(chave, destino / 'indice.bin', json.dumps(indice, ensure_ascii=False))
+    print(sum('texto' in f for f in indice), 'de', len(indice), 'peças com texto')
+
 def main(sistema, arquivo_chave, prontos=None):
     sistema = pathlib.Path(sistema).resolve()
     chave = chave_de(arquivo_chave)
@@ -92,17 +114,22 @@ def main(sistema, arquivo_chave, prontos=None):
         f['id'] = d.name
         f['arquivo'] = nome_cifrado(chave, d.name)
         cifrar(chave, destino / f['arquivo'], svg)
+        juntar_texto(chave, sistema, f, destino)
         indice.append(f)
     indice.sort(key=lambda f: f['titulo'].lower())
     cifrar(chave, destino / 'indice.bin', json.dumps(indice, ensure_ascii=False))
+    usados = {f.get(k) for f in indice for k in ('arquivo', 'texto')}
     for velho in destino.glob('*.bin'):
-        if velho.name != 'indice.bin' and velho.name not in {f['arquivo'] for f in indice}:
+        if velho.name != 'indice.bin' and velho.name not in usados:
             velho.unlink()
     print(len(indice), 'peças;', 'falharam: ' + ', '.join(falhas) if falhas else 'nenhuma falha')
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     prontos = None
+    if '--so-textos' in a:
+        a.remove('--so-textos')
+        sys.exit(so_textos(*a))
     if '--prontos' in a:
         i = a.index('--prontos'); prontos = a[i + 1]; del a[i:i + 2]
     if len(a) != 2:

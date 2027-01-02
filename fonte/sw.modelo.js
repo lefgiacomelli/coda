@@ -9,6 +9,8 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(async c=>{
   await Promise.all(FIXOS.map(async u=>{
     try{const r=await caches.match(u,{ignoreVary:true})||await fetch(u);if(r.ok)await c.put(u,r)}catch{}
   }));
+  // O desenhista de partitura é grande: só passa para a versão nova quem já o tinha baixado.
+  const grande=await caches.match('lib/verovio-6.5.0.js',{ignoreVary:true});if(grande)await c.put('lib/verovio-6.5.0.js',grande);
   await self.skipWaiting();
 })));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('percepcao-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
