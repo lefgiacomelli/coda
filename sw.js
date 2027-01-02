@@ -1,5 +1,5 @@
 // Abre pela cópia guardada, sem esperar a rede. Versão nova chega por este arquivo, que muda a cada publicação.
-const C='percepcao-v32';
+const C='percepcao-v33';
 // Arquivos que nunca mudam de conteúdo no mesmo endereço: passam de uma versão para a outra sem baixar de novo.
 // A versão do Firebase é a mesma de fonte/js/90-app.js.
 const FIXOS=['letras/finalemaestrotext-regular.woff2','letras/finalemaestrotext-bold.woff2','letras/baskerville-normal.woff2','letras/baskerville-normal-ext.woff2','letras/source-sans.woff2','letras/source-sans-ext.woff2','lib/vexflow-4.2.5.js','letras/ebgaramond.woff2','letras/ebgaramond-italico.woff2','letras/ebgaramond-negrito.woff2',

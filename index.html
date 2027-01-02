@@ -2077,7 +2077,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 32'));
+    h('p',{className:'mute'},'Versão 33'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2290,7 +2290,7 @@ function notasDaPartitura(svgEl){
 
 async function telaPeca(peca){
   let texto;
-  try{const r=await fetch(`repertorio/${peca.id}.svg?v=32`);if(!r.ok)throw 0;texto=await r.text()}
+  try{const r=await fetch(`repertorio/${peca.id}.svg?v=33`);if(!r.ok)throw 0;texto=await r.text()}
   catch{return mostrar(botao('‹ Repertório',telaRepertorio,'link'),aviso('Sem conexão para abrir a partitura.'))}
   const partitura=document.importNode(new DOMParser().parseFromString(texto,'image/svg+xml').documentElement,true);
   let voz=NAIPES[vozEscolhida()]?vozEscolhida():'soprano',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
@@ -2410,9 +2410,9 @@ const FIREBASE={
 };
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 const DIAS_DE_HISTORICO=90;
-// Seis números: fácil de ditar, digitar e copiar no WhatsApp.
-const novoCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e6).padStart(6,'0');
-const codigoAtual=c=>/^\d{6}$/.test(c.codigo);
+// Oito números: fácil de ditar e digitar; o WhatsApp tende a reconhecer como número.
+const novoCodigo=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1e8).padStart(8,'0');
+const codigoAtual=c=>/^\d{8}$/.test(c.codigo);
 const limpar=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 // ---------- Cópia local ----------
@@ -2581,7 +2581,7 @@ async function conectar(){
       listar(){
         return listando||=(async()=>{
           const cantores=(await F.getDocs(col('cantores'))).docs.map(d=>({...d.data(),id:d.id}));
-          // Códigos do formato antigo (letras) são trocados por um de seis números.
+          // Códigos do formato antigo (letras) são trocados por um de oito números.
           if(navigator.onLine)for(const c of cantores.filter(c=>!codigoAtual(c))){
             try{await banco.trocarCodigo(c)}catch(e){console.error(e)}
           }
