@@ -30,14 +30,14 @@ h2{font:400 20px/1.3 var(--d);margin:28px 0 12px}h2:first-child{margin-top:0}
 h3{font:600 14px/1.3 var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
 p{margin:0 0 12px}.mute{color:var(--mute);font-size:15px}small{display:block;font-size:14px;line-height:1.35;color:var(--mute)}
 input:not([type=checkbox]):not([type=range]),select{display:block;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--linha);border-radius:12px;padding:12px;margin:0 0 12px}
-input[type=range]{width:100%;margin:0 0 16px;accent-color:var(--destaque)}
+input[type=range]{width:100%;height:44px;margin:0 0 8px;accent-color:var(--destaque)}
 button{font:inherit;color:inherit;background:var(--faixa);border:2px solid transparent;border-radius:12px;padding:11px 16px;min-height:46px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
 button.principal{display:block;width:100%;background:var(--destaque);color:var(--sobre);font-weight:700;margin:14px 0 8px;min-height:52px}
 button.largo{display:block;width:100%;margin:0 0 8px;text-align:left}
-button.link{display:inline-block;background:none;border:0;padding:8px 0;margin:4px 16px 0 0;min-height:40px;color:var(--mute);text-decoration:underline}
+button.link{display:inline-block;background:none;border:0;padding:8px 0;margin:4px 16px 0 0;min-height:44px;color:var(--mute);text-decoration:underline}
 button.marcado{border-color:var(--destaque);font-weight:700}
-label{display:flex;gap:10px;align-items:center;padding:8px 0}label input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--destaque)}
+label{display:flex;gap:10px;align-items:center;padding:8px 0;min-height:44px}label input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--destaque)}
 .erro{color:var(--errado)}
 .codigo{font:700 26px/1.2 ui-monospace,monospace;letter-spacing:.12em;user-select:all;-webkit-user-select:all}
 .linha-botoes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
@@ -66,8 +66,23 @@ button.atalho{display:flex;flex-direction:column;align-items:center;gap:7px;back
 .categorias{display:flex;gap:6px;margin:0 0 16px}.categorias button{flex:1;padding:8px 4px;font-size:16px}
 .exercicio-item small{margin-top:2px}
 .niveis{display:flex;gap:8px;margin:0 0 8px}.niveis button{flex:1;min-width:0;padding:8px 0}
-.qual{color:var(--mute);min-height:25px}
-.edicao b{display:block;margin:0 0 10px}.edicao .linha-botoes{margin:0}.edicao select{margin-bottom:8px}
+.qual{color:var(--mute);min-height:3em}
+.edicao{padding:0 12px}.edicao.aberto{padding-bottom:12px}.edicao .linha-botoes{margin:0;align-items:center}.edicao .linha-botoes button{margin:0}.edicao .linha-botoes .link{margin-left:auto}.edicao select{margin-bottom:8px}
+button.bloco-cabeca{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px 2px;text-align:left}
+.bloco-cabeca>span{flex:1;min-width:0}.bloco-cabeca b{display:block}
+.seta{flex:none;width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.aberto .seta{transform:rotate(225deg)}
+.cabecalho{display:flex;align-items:center;gap:8px;margin:0 0 12px}.cabecalho h2{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.voltar{flex:none;background:none;border:0;padding:0 12px 4px 0;min-width:40px;font-size:30px;line-height:1;text-align:left;color:var(--mute)}
+.cabecalho select.voz-alto{flex:none;width:auto;margin:0;min-height:44px;padding:8px 10px}select.voz-alto.falta{border-color:var(--errado)}
+.segmentos{display:flex;background:var(--faixa);border-radius:12px;padding:3px;margin:0 0 16px}
+.segmentos button{flex:1;background:none;border:0;border-radius:9px;min-height:44px;padding:6px 4px;font-size:16px;color:var(--mute)}
+.segmentos button.marcado{background:var(--bg);color:var(--ink)}
+label.meta{justify-content:space-between}.meta select{width:auto;min-width:72px;margin:0}
+.fixo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:3;background:var(--bg);padding:1px 0 4px}.fixo button.principal{margin:8px 0}.fixo .erro:empty{display:none}.fixo .principal:disabled{opacity:1;background:var(--faixa);color:var(--mute)}
+.convite{min-height:76px}.estado{min-height:1.45em}.perigo{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:32px;padding-top:12px;border-top:1px solid var(--linha)}
+button.novo{text-align:center;margin-top:16px}
+.quatro-iguais{display:grid;grid-template-columns:repeat(4,1fr)}.quatro-iguais button{padding:10px 0;font-size:16px}
 .dupla{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #abas{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--linha);padding:4px 8px env(safe-area-inset-bottom);z-index:5}
 #abas button{flex:1;display:grid;justify-items:center;gap:2px;background:none;border:0;padding:6px 2px;font-size:12px;color:var(--mute)}
@@ -130,8 +145,8 @@ svg.mic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:8px;fill:no
 /* maestro: chave de visão e aviso de "em validação" */
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #visao{display:flex;background:var(--faixa);border-radius:12px;padding:3px}
-#visao button{background:none;border:0;border-radius:9px;min-height:36px;padding:4px 12px;font-size:15px}
-#visao button.marcado{background:var(--bg)}
+#visao button{position:relative;background:none;border:0;border-radius:9px;min-height:38px;padding:4px 12px;font-size:15px}
+#visao button.marcado{background:var(--bg)}#visao button::after{content:'';position:absolute;inset:-4px 0}
 .validar{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#d92d20;color:#fff;font:700 13px/1 var(--f);vertical-align:-4px;margin-left:8px}
 .atalho{position:relative}.atalho .validar{position:absolute;top:-2px;left:50%;margin-left:16px;border:2px solid var(--bg);width:22px;height:22px}
 .legenda{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:15px}.legenda .validar{margin:0}
@@ -174,8 +189,8 @@ button.repetir{margin:4px 0 10px}
 body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px) max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left))}
 .estudo{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px)}
 .estudo .barra{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:none}
-.estudo .barra button{min-height:38px;padding:4px 11px;font-size:15px;white-space:nowrap}
-.estudo .barra button.tocar{min-width:52px}
+.estudo .barra button{min-height:44px;min-width:44px;padding:4px 11px;font-size:15px;white-space:nowrap}
+.estudo .barra button.tocar{min-width:56px}.estudo .barra button.fechar{font-size:30px;line-height:1;padding:0 8px 4px 0;color:var(--ink)}
 .grupo-botoes{display:flex;gap:4px;margin-left:auto}
 .grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
@@ -207,7 +222,7 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .resultado>button:first-of-type{margin-top:auto}
 .musica .realce.minha{background:rgba(128,128,128,.17)}
 .vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
-.peca{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;padding:8px 10px;font-size:15px}
+.peca{display:flex;gap:8px;align-items:center;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;min-height:44px;min-width:78px;padding:8px 10px;font-size:15px}
 .filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.filtros select{padding:10px 6px;font-size:15px}
 .painel{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;max-height:75%;overflow:auto;
   min-height:calc(var(--vaga) + env(safe-area-inset-bottom) + 30px);padding:14px max(16px,calc(50% - 294px)) calc(env(safe-area-inset-bottom) + 16px);
@@ -222,6 +237,11 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 /* Botão que sai de cena no meio do exercício continua ocupando o lugar, para nada andar. */
 .exercicio .corpo button[hidden]:not(.ouvir),.palco button[hidden]:not(.ouvir):not(.entrar-deitado){display:block!important;visibility:hidden}
 .escada.longa{gap:3px}.escada.longa .degrau{min-height:29px;padding:1px 6px;font-size:15px}
+
+/* movimento: o botão afunda de leve no toque; quem pede menos movimento no iPhone não vê deslocamentos. */
+button{transition:transform .12s cubic-bezier(.23,1,.32,1)}
+button:active:not(:disabled):not(.teclado button):not(.pad){transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){button,.seta{transition:none}button:active:not(:disabled):not(.pad){transform:none}.bola-mic.ouvindo{animation:none}}
 </style></head>
 <body>
 <main id="instala" hidden>
@@ -285,6 +305,9 @@ function pintar(parte='app'){
   const tema=temaDe(parte);document.documentElement.dataset.tema=tema;
   document.querySelector('meta[name=theme-color]').content=tema==='escuro'?'#1a1716':'#fbf8f2';
 }
+
+// No iPhone, o ":active" (o botão que afunda no toque) só funciona com um ouvinte de toque.
+document.addEventListener('touchstart',()=>{},{passive:true});
 
 // ---------- Datas ----------
 const diaDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -568,7 +591,7 @@ const erroDoMic=e=>e?.name==='NotAllowedError'
 function graficoDeAltura({segundos=5,meia=3}={}){
   const tela=h('canvas',{className:'grafico-altura'});
   tela.setAttribute('role','img');tela.setAttribute('aria-label','Altura da sua voz ao longo do tempo');
-  let centro=60,zoom=meia;
+  let centro=60,zoom=meia,antes=0;
   function desenhar(pontos,agora,{alvo=null,tolerancia=0}={}){
     const L=tela.clientWidth,A=tela.clientHeight,r=window.devicePixelRatio||1;
     if(!L)return;
@@ -580,7 +603,7 @@ function graficoDeAltura({segundos=5,meia=3}={}){
       centro=alvo;
       // Longe da nota, o gráfico abre a escala para mostrar onde a voz está; perto, fecha.
       const longe=atual==null?0:Math.abs(atual-alvo-12*Math.round((atual-alvo)/12));
-      zoom+=(Math.min(6.5,Math.max(meia,longe+1))-zoom)*.12;
+      zoom+=(Math.min(6.5,Math.max(meia,longe+1))-zoom)*(1-Math.pow(.88,Math.min(.2,agora-antes)/.045));
     }else if(atual!=null&&Math.abs(atual-centro)>1.5)centro=Math.round(atual);
     const margem=34,y=m=>A/2-(m-centro)/zoom*(A/2-10);
     const dobrar=m=>alvo==null?m:m-12*Math.round((m-centro)/12);
@@ -608,6 +631,7 @@ function graficoDeAltura({segundos=5,meia=3}={}){
       const py=preso(dobrar(s));if(solto)g.moveTo(x(p.t),py);else g.lineTo(x(p.t),py);solto=false;
     }
     g.stroke();
+    antes=agora;
   }
   return{el:tela,desenhar};
 }
@@ -1972,7 +1996,11 @@ function escolherVoz(depois){
   if(vozDoCantor())return h('p',{},VOZES[vozDoCantor()].nome+' ',h('span',{className:'mute'},'· definida pelo regente'));
   const atual=vozEscolhida();
   return h('div',{className:'linha-botoes vozes'},Object.entries(VOZES).map(([id,v])=>
-    botao(v.nome,()=>{guardado.gravar('voz',id);depois()},id===atual?'marcado':'')));
+    botao(v.nome,ev=>{
+      guardado.gravar('voz',id);
+      for(const b of ev.currentTarget.parentNode.children)b.classList.toggle('marcado',b===ev.currentTarget);
+      depois?.();
+    },id===atual?'marcado':'')));
 }
 
 // Abre um exercício. No modo regente nada é registrado.
@@ -2102,7 +2130,7 @@ function telaExercicio(ex){
     botao('‹ Exercícios',telaTreinos,'link'),
     h('div',{className:'cabeca'},bola(ex.id,ex.cat),h('h2',{},ex.nome)),
     liberacao(ex),
-    (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Voz'),escolherVoz(()=>telaExercicio(ex))],
+    (ex.mic||ex.id.startsWith('lei'))&&[h('h3',{},'Voz'),escolherVoz()],
     h('h3',{},'Nível'),lista,qual,
     botao('Começar',()=>{acordar();abrirExercicio(ex,nivel,{aoSair:()=>telaExercicio(ex)})},'principal'));
   telaDeDentro();
@@ -2131,13 +2159,13 @@ function telaAjustes(){
     quemSimulo(),
     h('div',{className:'grade'},atalho('afinador','ferramenta','Afinador',telaAfinador),atalho('teclado','ferramenta','Teclado',telaTeclado),atalho('metronomo','ferramenta','Metrônomo',telaMetronomo)),
     temas,
-    h('h3',{},'Voz'),escolherVoz(telaAjustes),
+    h('h3',{},'Voz'),escolherVoz(),
     h('h3',{},'Timbre'),timbre,
     h('label',{},fone,'Uso fone de ouvido'),
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 42'));
+    h('p',{className:'mute'},'Versão 43'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2149,7 +2177,11 @@ function sugestoesNosAjustes(){
 }
 // Telas de dentro não repetem o nome da aba no alto.
 const telaDeDentro=()=>document.body.classList.add('sub');
-const voltarAjustes=()=>botao('‹ Ajustes',telaAjustes,'link');
+function cabecalho(deOnde,voltar,titulo,extra){
+  const b=botao('‹',voltar,'voltar');b.ariaLabel='Voltar para '+deOnde;
+  return h('div',{className:'cabecalho'},b,h('h2',{},titulo),extra);
+}
+const voltarAjustes=titulo=>cabecalho('Ajustes',telaAjustes,titulo);
 function telaAfinador(){
   const nome=h('p',{className:'placar'},'–'),cents=h('p',{className:'cents'},' '),graf=graficoDeAltura({segundos:6,meia:3});
   const sinal=h('small',{className:'sinal'}),erro=h('p',{className:'erro'}),corpo=h('div',{hidden:true},nome,cents,graf.el,sinal);
@@ -2160,13 +2192,15 @@ function telaAfinador(){
     if(!nome.isConnected)return fecharMic();
     ligar.hidden=true;corpo.hidden=false;
     const pontos=[];let mudo=0;
+    // A voz é medida a cada 45 ms; o gráfico é redesenhado a cada quadro, para correr liso.
+    const pintar=()=>{if(!nome.isConnected||!mic)return;graf.desenhar(pontos,performance.now()/1000,{});requestAnimationFrame(pintar)};
+    requestAnimationFrame(pintar);
     clearInterval(relogio);
     relogio=setInterval(()=>{
       if(document.hidden)fecharMic();
       if(!nome.isConnected||!mic){ligar.hidden=false;return clearInterval(relogio)}
       const t=performance.now()/1000,{hz,nivel}=mic.ler(),m=hz?midiDeHz(hz):null;
       pontos.push({t,m});if(pontos.length>400)pontos.shift();
-      graf.desenhar(pontos,t,{});
       // A nota escrita é a média do último meio segundo: o vibrato não faz o número pular.
       const v=alturaSuave(pontos,t,.8);
       mudo=m==null?mudo+1:0;
@@ -2180,7 +2214,7 @@ function telaAfinador(){
     },45);
   },'principal');
   ligar.prepend(iconeMic());
-  mostrar(voltarAjustes(),h('h2',{},'Afinador'),corpo,ligar,erro);telaDeDentro();
+  mostrar(voltarAjustes('Afinador'),corpo,ligar,erro);telaDeDentro();
 }
 function telaTeclado(){
   const tocado=h('p',{className:'placar'},'–');
@@ -2188,7 +2222,7 @@ function telaTeclado(){
   const lugar=h('div');
   const desenhar=()=>lugar.replaceChildren(teclado({de,ate:de+17,aoTocar:m=>tocado.textContent=comOitava(m)}));
   desenhar();
-  mostrar(voltarAjustes(),h('h2',{},'Teclado'),tocado,lugar,
+  mostrar(voltarAjustes('Teclado'),tocado,lugar,
     h('div',{className:'linha-botoes'},botao('‹ Mais grave',()=>{de=Math.max(36,de-12);desenhar()}),botao('Mais agudo ›',()=>{de=Math.min(72,de+12);desenhar()})));
   telaDeDentro();
 }
@@ -2205,10 +2239,10 @@ function telaMetronomo(){
     if(relogio){clearInterval(relogio);relogio=null;parar();ligar.textContent='Começar';return}
     acordar();proximo=audio.currentTime+.15;batida=0;relogio=setInterval(agendar,60);ligar.textContent='Parar';
   },'principal');
-  const tempos=h('div',{className:'linha-botoes'});
+  const tempos=h('div',{className:'linha-botoes quatro-iguais'});
   const desenhar=()=>tempos.replaceChildren(...[2,3,4,6].map(n=>botao(`${n} tempos`,()=>{por=n;batida=0;desenhar()},n===por?'marcado':'')));
   desenhar();
-  mostrar(voltarAjustes(),h('h2',{},'Metrônomo'),valor,desliza,tempos,ligar);telaDeDentro();
+  mostrar(voltarAjustes('Metrônomo'),valor,desliza,tempos,ligar);telaDeDentro();
 }
 
 // ---------- Letra cantada ----------
@@ -2400,7 +2434,7 @@ function criarCantor(notas,silabas,bpm,aoFalhar){
   const lingua=linguaDe(silabas.map(s=>s.x)),prontos=new Map(),feitos=new Map();
   let trabalhador=null,sessao=null;
   function ligar(){
-    trabalhador=new Worker('voz.js?v=42');
+    trabalhador=new Worker('voz.js?v=43');
     trabalhador.onerror=e=>{console.error(e.message);aoFalhar()};
     trabalhador.onmessage=({data:{id,y,erro}})=>{
       if(erro){console.error(erro);return aoFalhar()}
@@ -2467,81 +2501,112 @@ async function telaCantores(){
   const nome=h('input',{placeholder:'Nome do cantor',maxLength:60,required:true});
   const vozNova=h('select',{required:true},h('option',{value:''},'Voz…'),Object.entries(VOZES).map(([id,v])=>h('option',{value:id},v.nome)));vozNova.ariaLabel='Voz';
   const ok=h('button',{type:'submit',className:'principal'},'Criar código');
+  const form=h('form',{hidden:true,onsubmit:async ev=>{
+      ev.preventDefault();const n=nome.value.trim();if(!n)return;ok.disabled=true;
+      try{const c=await banco.criar(n,vozNova.value);cantores.push(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
+    }},nome,vozNova,ok);
+  const abrirForm=botao('+ Novo cantor',()=>{form.hidden=false;abrirForm.hidden=true;nome.focus();form.scrollIntoView({block:'nearest'})},'largo novo');
   mostrar(h('h2',{},'Cantores'),
     cantores.length?cantores.map(c=>h('button',{type:'button',className:'cartao exercicio-item',onclick:()=>telaCantor(c)},
       h('b',{},c.nome),h('small',{},(VOZES[c.voz]?.nome||'Sem voz definida')+' · '+(c.treinos.length?resumoCurto(c.treinos,c.meta||4):'Sem treino nos últimos 90 dias')))):aviso('Nenhum cantor ainda.'),
-    h('h2',{},'Novo cantor'),
-    h('form',{onsubmit:async ev=>{
-      ev.preventDefault();const n=nome.value.trim();if(!n)return;ok.disabled=true;
-      try{const c=await banco.criar(n,vozNova.value);cantores.push(c);telaCantor(c,'conta')}catch(e){falhouAqui(e,telaCantores)}
-    }},nome,vozNova,ok),
+    abrirForm,form,
     botao('Atualizar os relatórios',()=>{listaDeCantores=null;telaCantores()},'link'));
 }
 
 function telaCantor(c,aba='relatorio'){
   marcarAba('cantores');
-  const sub=h('div',{className:'categorias'},[['relatorio','Relatório'],['trilha','Trilha'],['conta','Código']].map(([id,n])=>botao(n,()=>telaCantor(c,id),id===aba?'marcado':'')));
+  const sub=h('div',{className:'segmentos'},[['relatorio','Relatório'],['trilha','Trilha'],['conta','Código']].map(([id,n])=>{
+    const b=botao(n,()=>telaCantor(c,id),id===aba?'marcado':'');b.setAttribute('aria-pressed',id===aba);return b}));
   const conteudo=aba==='trilha'?editorDeTrilha(c):aba==='conta'?contaDoCantor(c):relatorio(c.treinos,{meta:c.meta||4,nome:c.nome});
-  mostrar(botao('‹ Coro',telaCantores,'link'),h('h2',{},c.nome),botao('Ver o app como '+c.nome,()=>verComoCantor(c),'link'),vozNaConta(c),sub,conteudo);telaDeDentro();
+  const erro=h('p',{className:'erro'});
+  mostrar(cabecalho('Coro',telaCantores,c.nome,vozNaConta(c,erro)),erro,sub,conteudo,
+    botao('Ver o app como '+c.nome,()=>verComoCantor(c),'link'));telaDeDentro();
 }
 
 // A voz fica no alto da página do cantor e é salva no toque.
-function vozNaConta(c){
-  const caixa=h('div',{}),estado=h('p',{className:'erro'});
-  const desenhar=()=>caixa.replaceChildren(h('div',{className:'linha-botoes vozes-cantor'},Object.entries(VOZES).map(([id,v])=>{
-    const b=botao(v.nome,async()=>{
-      const antes=c.voz;c.voz=id;estado.textContent='';desenhar();
-      try{await banco.salvar(c.id,{voz:id});guardarCopia()}
-      catch(e){console.error(e);c.voz=antes;estado.textContent='Não salvou a voz. Confira a internet.';desenhar()}
-    },c.voz===id?'marcado':'');b.setAttribute('aria-pressed',c.voz===id);return b;
-  })),!VOZES[c.voz]&&h('p',{className:'mute'},'Escolha a voz desta pessoa.')||'',estado);
-  desenhar();return caixa;
+function vozNaConta(c,estado){
+  const s=h('select',{className:'voz-alto'},h('option',{value:'',disabled:true},'Voz…'),Object.entries(VOZES).map(([id,v])=>h('option',{value:id},v.nome)));
+  const pintarVoz=()=>{s.value=VOZES[c.voz]?c.voz:'';s.classList.toggle('falta',!VOZES[c.voz])};
+  s.onchange=async()=>{
+    const antes=c.voz;c.voz=s.value;estado.textContent='';pintarVoz();
+    try{await banco.salvar(c.id,{voz:c.voz});guardarCopia()}
+    catch(e){console.error(e);c.voz=antes;pintarVoz();estado.textContent='Não salvou a voz. Confira a internet.'}
+  };
+  s.ariaLabel='Voz';pintarVoz();return s;
 }
 
+const retratoDaTrilha=(trilha,meta)=>JSON.stringify([trilha.map(b=>[b.ex,b.nivel,rodadasDe(b),b.vezes||3]),meta]);
 function editorDeTrilha(c){
   // Edita uma cópia; só grava no "Salvar".
   const rascunho=c.rascunho||(c.rascunho={trilha:blocosValidos(c.trilha).map(b=>({...b})),meta:c.meta||4});
-  const salvo=h('p',{className:'mute'}),lista=h('div');
-  const mudou=()=>{salvo.textContent='Alterações ainda não salvas.';salvo.className='erro'};
+  const lista=h('div'),erro=h('p',{className:'erro'});
+  let aberto=null;
+  const salvar=botao('',async()=>{
+    salvar.disabled=true;salvar.textContent='Salvando…';erro.textContent='';
+    const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta};
+    try{await banco.salvar(c.id,dados);Object.assign(c,dados);guardarCopia()}
+    catch(e){console.error(e);erro.textContent='Não salvou. Confira a internet e tente de novo.'}
+    mudou(false);
+  },'principal');
+  const mudou=(limpar=true)=>{
+    if(limpar)erro.textContent='';
+    const igual=retratoDaTrilha(rascunho.trilha,rascunho.meta)===retratoDaTrilha(blocosValidos(c.trilha),c.meta||4);
+    salvar.disabled=igual;salvar.textContent=igual?'Trilha salva':'Salvar trilha';
+    // O que não foi salvo sobrevive à troca de aba; salvo, a próxima visita parte do que está no banco.
+    if(igual)delete c.rascunho;else c.rascunho=rascunho;
+  };
   const escolha=(opcoes,valor,aoMudar,rotulo)=>{
     const s=h('select',{onchange:ev=>{aoMudar(ev.target.value);mudou()}},opcoes.map(([v,t])=>h('option',{value:v},t)));
     s.value=String(valor);s.ariaLabel=rotulo;return s;
   };
   const numeros=(lista2,sufixo)=>lista2.map(n=>[n,`${n}${sufixo}`]);
-  function desenhar(){
-    lista.replaceChildren(...rascunho.trilha.map((b,i)=>{
-      const ex=exercicio(b.ex);
-      const mover=d=>{const t=rascunho.trilha;[t[i],t[i+d]]=[t[i+d],t[i]];mudou();desenhar()};
-      const sobe=botao('↑',()=>mover(-1)),desce=botao('↓',()=>mover(1)),tira=botao('Remover',()=>{rascunho.trilha.splice(i,1);mudou();desenhar()},'link');
+  const resumoDe=b=>`Nível ${b.nivel} · ${rodadasDe(b)===1?'1 rodada':rodadasDe(b)+' rodadas'} · ${b.vezes||3}× por semana`;
+  function linha(b,i){
+    const ex=exercicio(b.ex),sim=b===aberto,resumo=h('small',{},resumoDe(b));
+    const cabeca=h('button',{type:'button',className:'bloco-cabeca',onclick:()=>{aberto=sim?null:b;desenhar()}},
+      h('span',{},h('b',{},`${i+1}. ${ex.nome}`,!liberado(ex.id)&&emValidacao()),resumo),h('i',{className:'seta'}));
+    cabeca.setAttribute('aria-expanded',sim);
+    const caixa=h('div',{className:'cartao edicao'+(sim?' aberto':'')},cabeca);
+    if(sim){
+      const mover=d=>{const t=rascunho.trilha;[t[i],t[i+d]]=[t[i+d],t[i]];mudou();desenhar(true)};
+      const sobe=botao('↑',()=>mover(-1)),desce=botao('↓',()=>mover(1)),tira=botao('Remover',()=>{rascunho.trilha.splice(i,1);mudou();desenhar(true)},'link');
       sobe.disabled=i===0;desce.disabled=i===rascunho.trilha.length-1;sobe.ariaLabel='Subir';desce.ariaLabel='Descer';
       const rodadas=[...new Set([1,2,3,4,5,6,8,10,15,20,30,rodadasDe(b)])].sort((a,z)=>a-z);
-      return h('div',{className:'cartao edicao'},
-        h('b',{},`${i+1}. ${ex.nome}`,!liberado(ex.id)&&emValidacao()),
-        escolha(ex.niveis.map((n,k)=>[k+1,`Nível ${k+1}: ${n}`]),b.nivel,v=>b.nivel=Number(v),'Nível'),
+      const mudar=(campo,v)=>{b[campo]=Number(v);resumo.textContent=resumoDe(b)};
+      caixa.append(
+        escolha(ex.niveis.map((n,k)=>[k+1,`Nível ${k+1}: ${n}`]),b.nivel,v=>mudar('nivel',v),'Nível'),
         h('div',{className:'dupla'},
-          escolha(rodadas.map(n=>[n,n===1?'1 rodada':`${n} rodadas`]),rodadasDe(b),v=>b.rodadas=Number(v),'Rodadas'),
-          escolha(numeros([1,2,3,4,5,6,7],'× por semana'),b.vezes||3,v=>b.vezes=Number(v),'Vezes por semana')),
+          escolha(rodadas.map(n=>[n,n===1?'1 rodada':`${n} rodadas`]),rodadasDe(b),v=>mudar('rodadas',v),'Rodadas'),
+          escolha(numeros([1,2,3,4,5,6,7],'× por semana'),b.vezes||3,v=>mudar('vezes',v),'Vezes por semana')),
         h('div',{className:'linha-botoes'},sobe,desce,tira));
-    }));
+    }
+    return caixa;
+  }
+  // Quem troca de lugar desliza até o novo, para dar para acompanhar.
+  const caixas=new Map();
+  function desenhar(deslizar){
+    const antes=new Map(deslizar?[...caixas].map(([b,e])=>[b,e.getBoundingClientRect().top]):[]);
+    caixas.clear();
+    lista.replaceChildren(...rascunho.trilha.map((b,i)=>{const e=linha(b,i);caixas.set(b,e);return e}));
     if(!rascunho.trilha.length)lista.append(aviso('Trilha vazia: o cantor vê a trilha inicial.'));
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    for(const[b,e]of caixas){
+      const dy=antes.has(b)?antes.get(b)-e.getBoundingClientRect().top:0;
+      if(dy)e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.23,1,.32,1)'});
+    }
   }
   desenhar();
   const novo=h('select',{},h('option',{value:''},'+ Adicionar bloco…'),CATEGORIAS.map(([id,nome])=>
     h('optgroup',{label:nome},EXERCICIOS.filter(e=>e.cat===id).map(e=>h('option',{value:e.id},e.nome+(liberado(e.id)?'':' (em validação)'))))));
   novo.ariaLabel='Adicionar bloco';
-  novo.onchange=()=>{if(!novo.value)return;rascunho.trilha.push({ex:novo.value,nivel:1,rodadas:exercicio(novo.value).rodadas,vezes:3});novo.value='';mudou();desenhar()};
-  const salvar=botao('Salvar trilha',async()=>{
-    salvar.disabled=true;salvo.className='mute';salvo.textContent='Salvando…';
-    const dados={trilha:rascunho.trilha.map(b=>({ex:b.ex,nivel:b.nivel,rodadas:rodadasDe(b),vezes:b.vezes||3})),meta:rascunho.meta};
-    try{await banco.salvar(c.id,dados);Object.assign(c,dados);delete c.rascunho;guardarCopia();salvo.textContent='Salvo. O cantor vê ao abrir o app.'}
-    catch(e){console.error(e);salvo.className='erro';salvo.textContent='Não salvou. Confira a internet e tente de novo.'}
-    salvar.disabled=false;
-  },'principal');
+  novo.onchange=()=>{if(!novo.value)return;aberto={ex:novo.value,nivel:1,rodadas:exercicio(novo.value).rodadas,vezes:3};rascunho.trilha.push(aberto);novo.value='';mudou();desenhar()};
+  const meta=escolha(numeros([1,2,3,4,5,6,7],''),rascunho.meta,v=>rascunho.meta=Number(v),'Meta de dias');
+  mudou();
   return[
-    h('h3',{},'Meta de dias por semana'),escolha(numeros([1,2,3,4,5,6,7],''),rascunho.meta,v=>rascunho.meta=Number(v),'Meta de dias'),
+    h('label',{className:'meta'},'Meta de dias por semana',meta),
     h('h3',{},'Blocos, na ordem do treino'),lista,novo,
     botao('Usar a trilha inicial',()=>{rascunho.trilha=TRILHA_INICIAL.map(b=>({...b}));mudou();desenhar()},'link'),
-    salvar,salvo];
+    h('div',{className:'fixo'},erro,salvar)];
 }
 
 // O código é um convite: quatro números, vale 2 dias e uma vez só. Gerar já copia a mensagem.
@@ -2582,19 +2647,21 @@ function contaDoCantor(c){
       else desenhar('Código gerado. Toque em "Copiar a mensagem".');
     },v?'largo':'principal');
     const area=reserva&&h('textarea',{rows:10,readOnly:true,value:reserva});
+    const reservado=b=>{if(!v){b.disabled=true;b.style.visibility='hidden'}return b};
     caixa.replaceChildren(...[
-      v&&h('p',{className:'codigo'},v.numero),
-      v&&h('p',{className:'mute'},`Vale uma vez, até ${new Date(v.expira).toLocaleString('pt-BR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}.`),
-      !v&&h('p',{className:'mute'},'Nenhum código esperando uso.'),
-      aviso2&&h('p',{role:'status'},aviso2),
-      v&&copiar('Copiar a mensagem',mensagemDoConvite(v.numero),'principal'),
-      v&&copiar('Copiar só o código',v.numero,'largo'),
-      area,gerar].filter(Boolean));
+      h('div',{className:'convite'},v?[h('p',{className:'codigo'},v.numero),
+        h('p',{className:'mute'},`Vale uma vez, até ${new Date(v.expira).toLocaleString('pt-BR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}.`)]
+        :h('p',{className:'mute'},'Nenhum código esperando uso.')),
+      h('p',{className:'estado',role:'status'},aviso2||''),
+      v?copiar('Copiar a mensagem',mensagemDoConvite(v.numero),'principal'):gerar,
+      reservado(copiar('Copiar só o código',v?.numero||'','largo')),
+      v?gerar:reservado(botao('Gerar outro código',null,'largo')),
+      area].filter(Boolean));
     area?.select();
   };
   desenhar();
   return[h('h3',{},'Código de entrada'),caixa,
-    botao('Desconectar os aparelhos',desconectar,'link'),botao('Remover cantor',remover,'link')];
+    h('div',{className:'perigo'},botao('Desconectar os aparelhos',desconectar,'link'),botao('Remover cantor',remover,'link'))];
 }
 
 // ---------- Repertório ----------
@@ -2608,7 +2675,7 @@ const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
 const chaveDoAcervo=()=>guardado.ler('acervo.chave','');
 async function abrirCifrado(arquivo){
-  const r=await fetch(`acervo/${arquivo}?v=42`);if(!r.ok)throw new Error('rede');
+  const r=await fetch(`acervo/${arquivo}?v=43`);if(!r.ok)throw new Error('rede');
   const dados=await r.arrayBuffer();
   const resumo=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(chaveDoAcervo().toUpperCase().replace(/[^A-Z0-9]/g,'')));
   const chave=await crypto.subtle.importKey('raw',resumo,'AES-GCM',false,['decrypt']);
@@ -2705,7 +2772,7 @@ async function telaPeca(peca){
   // A voz que canta a letra está em experiência: só o maestro a vê; o coro ouve o som de sempre.
   const maestro=app.modo==='regente'&&!app.simulando;
   let comVoz=maestro&&guardado.ler('rep.som','')==='voz',cantor=null;
-  let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
+  let dados,pontos=[],areas=[],camera=null,faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
   const realce=h('i',{className:'realce'}),cursor=h('i',{className:'cursor'}),
     folha=h('div',{className:'musica'},realce,partitura,cursor),rolo=h('div',{className:'rolo'},folha);
@@ -2750,6 +2817,7 @@ async function telaPeca(peca){
     pontos=[...por].sort((a,b)=>a[0]-b[0]);
     const ultimo=pontos[pontos.length-1];
     pontos.push([dados.fim,Math.min(base.width,ultimo[1]+60)]);
+    areas=[0];pontos.forEach(([t,x],i)=>{if(i)areas[i]=areas[i-1]+(x+pontos[i-1][1])/2*(t-pontos[i-1][0])});
     // Destaque da voz: da pauta dela até perto da pauta de baixo, para pegar a letra.
     realce.style.cssText='';
     const marcada=presentes.has(minhaVoz)?minhaVoz:voz,pauta=partitura.querySelector(`g.pauta[data-v="${marcada}"]`);
@@ -2759,26 +2827,61 @@ async function telaPeca(peca){
       const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
       realce.style.cssText=`top:${de-base.top}px;height:${ate-de}px`;
     }
+    const p=caixa(partitura);
+    cursor.style.top=p.top-base.top+'px';cursor.style.height=p.height+'px';
     irPara(faixa);
   }
   function xDe(t){
     let i=pontos.findIndex(p=>p[0]>t);if(i<0)return pontos[pontos.length-1][1];if(i===0)return pontos[0][1];
     const[a,xa]=pontos[i-1],[b,xb]=pontos[i];return xa+(xb-xa)*(t-a)/(b-a);
   }
+  // Rolagem enquanto toca. O cursor anda com as notas, cujo espaçamento na pauta é irregular; a partitura
+  // segue a média de 1,5 s antes e depois, para correr em velocidade quase constante. Ela é deslocada com
+  // "transform", que aceita fração de pixel: o scrollLeft anda em pixels inteiros e treme quando é lento.
+  function area(t){
+    const n=pontos.length-1,[t0,x0]=pontos[0],[tn,xn]=pontos[n];
+    if(t<=t0)return x0*(t-t0);
+    if(t>=tn)return areas[n]+xn*(t-tn);
+    const i=pontos.findIndex(p=>p[0]>t)-1;
+    return areas[i]+(pontos[i][1]+xDe(t))/2*(t-pontos[i][0]);
+  }
+  const xSuave=t=>{const m=2.5/segPorTempo();return(area(t+m)-area(t-m))/(2*m)};
+  const rolagemPara=x=>Math.max(0,Math.min(folha.offsetWidth-rolo.clientWidth,x-rolo.clientWidth*.3));
+  function ligarCamera(t){
+    const pos=rolo.scrollLeft,resto=pos-rolagemPara(xSuave(t));
+    // Se a pessoa estava perto, desliza até o lugar certo; se tinha rolado para longe, vai direto.
+    camera={pos,resto:Math.abs(resto)<rolo.clientWidth*.3?resto:0,desde:performance.now()};
+    folha.style.willChange='transform';rolo.style.overflowX='hidden';
+    folha.style.transform=`translate3d(${-pos}px,0,0)`;rolo.scrollLeft=0;
+  }
+  function desligarCamera(){
+    if(!camera)return;
+    folha.style.transform=folha.style.willChange=rolo.style.overflowX='';
+    rolo.scrollLeft=camera.pos;camera=null;
+  }
   function irPara(t,rolar=true){
     faixa=t;if(!tocando)inicio=t;
     const x=xDe(t);cursor.style.transform=`translateX(${x}px)`;
-    if(rolar)rolo.scrollLeft=Math.max(0,x-rolo.clientWidth*.3);
+    if(camera){
+      camera.pos=rolagemPara(xSuave(t))+camera.resto*Math.exp(-(performance.now()-camera.desde)/300);
+      folha.style.transform=`translate3d(${-camera.pos}px,0,0)`;
+    }else if(rolar)rolo.scrollLeft=rolagemPara(x);
   }
   function comecar(){
     acordar();parar();
     if(inicio>=dados.fim-1e-3)inicio=0;
     const de=inicio,s=segPorTempo();
     const audivel=v=>!(ouvir==='so'&&!ehMinha(v))&&!(ouvir==='sem'&&ehMinha(v));
-    let t0;
-    const andar=()=>{
+    // O relógio do áudio pode avançar aos saltos (no iPhone): entre um e outro vale o relógio da tela,
+    // corrigido aos poucos na direção do áudio.
+    let t0,passado=null,antes=0;
+    const andar=quadro=>{
       if(!tocando||!tela.isConnected)return;
-      const t=de+Math.max(0,contexto().currentTime-t0)/s;
+      const audio=contexto().currentTime-t0,agora=quadro??performance.now();
+      if(passado!=null)passado+=(agora-antes)/1000;
+      if(passado==null||Math.abs(audio-passado)>.12)passado=audio;else passado+=(audio-passado)*.05;
+      antes=agora;
+      const t=de+Math.max(0,passado)/s;
       if(t>=dados.fim){pausar();return irPara(0)}
       irPara(t);tocando.quadro=requestAnimationFrame(andar);
     };
@@ -2788,7 +2891,7 @@ async function telaPeca(peca){
       const volumes={};
       for(const v of presentes)if(audivel(v))volumes[v]=ehMinha(v)?1:ouvir==='juntas'?.4:.55;
       tocando={};botaoTocando('…','Preparando a voz; toque para cancelar');
-      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');andar()},()=>tela.isConnected);
+      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');ligarCamera(de);andar()},()=>tela.isConnected);
       return;
     }
     t0=contexto().currentTime+.06;
@@ -2810,11 +2913,11 @@ async function telaPeca(peca){
     // saindo da tela (outra aba) o mostrar() já calou o som; o relógio precisa parar junto
     const relogio=setInterval(()=>tela.isConnected?alimentar():clearInterval(relogio),200);
     tocando={relogio};botaoTocando('❚❚','Pausar');
-    andar();
+    ligarCamera(de);andar();
   }
   function pausar(){
     if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio);tocando.voz?.parar()}
-    tocando=null;inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
+    tocando=null;desligarCamera();inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
   }
   function recomecar(){if(tocando){pausar();comecar()}}
   const ajustar=()=>{if(!tela.isConnected)return fim();medir()};

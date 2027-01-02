@@ -106,7 +106,7 @@ async function telaPeca(peca){
   // A voz que canta a letra está em experiência: só o maestro a vê; o coro ouve o som de sempre.
   const maestro=app.modo==='regente'&&!app.simulando;
   let comVoz=maestro&&guardado.ler('rep.som','')==='voz',cantor=null;
-  let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
+  let dados,pontos=[],areas=[],camera=null,faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
   const realce=h('i',{className:'realce'}),cursor=h('i',{className:'cursor'}),
     folha=h('div',{className:'musica'},realce,partitura,cursor),rolo=h('div',{className:'rolo'},folha);
@@ -151,6 +151,7 @@ async function telaPeca(peca){
     pontos=[...por].sort((a,b)=>a[0]-b[0]);
     const ultimo=pontos[pontos.length-1];
     pontos.push([dados.fim,Math.min(base.width,ultimo[1]+60)]);
+    areas=[0];pontos.forEach(([t,x],i)=>{if(i)areas[i]=areas[i-1]+(x+pontos[i-1][1])/2*(t-pontos[i-1][0])});
     // Destaque da voz: da pauta dela até perto da pauta de baixo, para pegar a letra.
     realce.style.cssText='';
     const marcada=presentes.has(minhaVoz)?minhaVoz:voz,pauta=partitura.querySelector(`g.pauta[data-v="${marcada}"]`);
@@ -160,26 +161,61 @@ async function telaPeca(peca){
       const de=c.top-c.height*.5,ate=outras.length?Math.min(...outras)-c.height*.25:Math.min(base.bottom,c.bottom+c.height*1.4);
       realce.style.cssText=`top:${de-base.top}px;height:${ate-de}px`;
     }
+    const p=caixa(partitura);
+    cursor.style.top=p.top-base.top+'px';cursor.style.height=p.height+'px';
     irPara(faixa);
   }
   function xDe(t){
     let i=pontos.findIndex(p=>p[0]>t);if(i<0)return pontos[pontos.length-1][1];if(i===0)return pontos[0][1];
     const[a,xa]=pontos[i-1],[b,xb]=pontos[i];return xa+(xb-xa)*(t-a)/(b-a);
   }
+  // Rolagem enquanto toca. O cursor anda com as notas, cujo espaçamento na pauta é irregular; a partitura
+  // segue a média de 1,5 s antes e depois, para correr em velocidade quase constante. Ela é deslocada com
+  // "transform", que aceita fração de pixel: o scrollLeft anda em pixels inteiros e treme quando é lento.
+  function area(t){
+    const n=pontos.length-1,[t0,x0]=pontos[0],[tn,xn]=pontos[n];
+    if(t<=t0)return x0*(t-t0);
+    if(t>=tn)return areas[n]+xn*(t-tn);
+    const i=pontos.findIndex(p=>p[0]>t)-1;
+    return areas[i]+(pontos[i][1]+xDe(t))/2*(t-pontos[i][0]);
+  }
+  const xSuave=t=>{const m=2.5/segPorTempo();return(area(t+m)-area(t-m))/(2*m)};
+  const rolagemPara=x=>Math.max(0,Math.min(folha.offsetWidth-rolo.clientWidth,x-rolo.clientWidth*.3));
+  function ligarCamera(t){
+    const pos=rolo.scrollLeft,resto=pos-rolagemPara(xSuave(t));
+    // Se a pessoa estava perto, desliza até o lugar certo; se tinha rolado para longe, vai direto.
+    camera={pos,resto:Math.abs(resto)<rolo.clientWidth*.3?resto:0,desde:performance.now()};
+    folha.style.willChange='transform';rolo.style.overflowX='hidden';
+    folha.style.transform=`translate3d(${-pos}px,0,0)`;rolo.scrollLeft=0;
+  }
+  function desligarCamera(){
+    if(!camera)return;
+    folha.style.transform=folha.style.willChange=rolo.style.overflowX='';
+    rolo.scrollLeft=camera.pos;camera=null;
+  }
   function irPara(t,rolar=true){
     faixa=t;if(!tocando)inicio=t;
     const x=xDe(t);cursor.style.transform=`translateX(${x}px)`;
-    if(rolar)rolo.scrollLeft=Math.max(0,x-rolo.clientWidth*.3);
+    if(camera){
+      camera.pos=rolagemPara(xSuave(t))+camera.resto*Math.exp(-(performance.now()-camera.desde)/300);
+      folha.style.transform=`translate3d(${-camera.pos}px,0,0)`;
+    }else if(rolar)rolo.scrollLeft=rolagemPara(x);
   }
   function comecar(){
     acordar();parar();
     if(inicio>=dados.fim-1e-3)inicio=0;
     const de=inicio,s=segPorTempo();
     const audivel=v=>!(ouvir==='so'&&!ehMinha(v))&&!(ouvir==='sem'&&ehMinha(v));
-    let t0;
-    const andar=()=>{
+    // O relógio do áudio pode avançar aos saltos (no iPhone): entre um e outro vale o relógio da tela,
+    // corrigido aos poucos na direção do áudio.
+    let t0,passado=null,antes=0;
+    const andar=quadro=>{
       if(!tocando||!tela.isConnected)return;
-      const t=de+Math.max(0,contexto().currentTime-t0)/s;
+      const audio=contexto().currentTime-t0,agora=quadro??performance.now();
+      if(passado!=null)passado+=(agora-antes)/1000;
+      if(passado==null||Math.abs(audio-passado)>.12)passado=audio;else passado+=(audio-passado)*.05;
+      antes=agora;
+      const t=de+Math.max(0,passado)/s;
       if(t>=dados.fim){pausar();return irPara(0)}
       irPara(t);tocando.quadro=requestAnimationFrame(andar);
     };
@@ -189,7 +225,7 @@ async function telaPeca(peca){
       const volumes={};
       for(const v of presentes)if(audivel(v))volumes[v]=ehMinha(v)?1:ouvir==='juntas'?.4:.55;
       tocando={};botaoTocando('…','Preparando a voz; toque para cancelar');
-      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');andar()},()=>tela.isConnected);
+      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');ligarCamera(de);andar()},()=>tela.isConnected);
       return;
     }
     t0=contexto().currentTime+.06;
@@ -211,11 +247,11 @@ async function telaPeca(peca){
     // saindo da tela (outra aba) o mostrar() já calou o som; o relógio precisa parar junto
     const relogio=setInterval(()=>tela.isConnected?alimentar():clearInterval(relogio),200);
     tocando={relogio};botaoTocando('❚❚','Pausar');
-    andar();
+    ligarCamera(de);andar();
   }
   function pausar(){
     if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio);tocando.voz?.parar()}
-    tocando=null;inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
+    tocando=null;desligarCamera();inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
   }
   function recomecar(){if(tocando){pausar();comecar()}}
   const ajustar=()=>{if(!tela.isConnected)return fim();medir()};
