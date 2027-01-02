@@ -118,13 +118,16 @@ function palavraEmSons(silabas,lingua){
 const SOM_DO_SIMBOLO={S:'ʃ',Z:'ʒ',tS:'tʃ',dZ:'dʒ',J:'ɲ',N:'ŋ',L:'ʎ','4':'ɾ',R:'ʁ',dz:'z','j~':'j','w~':'w'};
 const VOGAL_DO_SIMBOLO=new Set(['a','E','e','i','O','o','u','6~','e~','i~','o~','u~']);
 
+const ATONA_FINAL={'6':'a',I:'i',U:'u'}; // o sintetizador não as distingue
+
 // O texto de uma nota em sílabas de som: quase sempre uma; várias na recitação e em "pe~lo".
 function deXsampa(texto){
   return texto.split(/[ .]+/).filter(Boolean).map(t=>{
     const cons=[],coda=[];let vogal=null;
     for(const x of t.replace('"','').match(/tS|dZ|ts|dz|[6eiouwj]~|./g)||[]){
-      if(!vogal&&VOGAL_DO_SIMBOLO.has(x))vogal=x;
-      else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||x);
+      const v=ATONA_FINAL[x]||x;
+      if(!vogal&&VOGAL_DO_SIMBOLO.has(v))vogal=v;
+      else(vogal?coda:cons).push(SOM_DO_SIMBOLO[x]||v);
     }
     return{cons,vogal,coda};
   });
