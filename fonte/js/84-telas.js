@@ -244,7 +244,7 @@ function sugestoesNosAjustes(){
     return b;
   };
   const area=h('textarea',{hidden:true,readOnly:true,rows:4});
-  return[h('h3',{},'Sugestões'),copiar('Copiar minhas sugestões',()=>textoDasSugestoes()||'Nada anotado ainda.'),copiar('Copiar o código de envio',codigoDeEnvio),area];
+  return[h('h3',{},'Sugestões'),comentariosChegam()?h('p',{className:'mute'},'Os comentários chegam sozinhos.'):copiar('Copiar minhas sugestões',()=>textoDasSugestoes()||'Nada anotado ainda.'),copiar('Copiar o código de envio',codigoDeEnvio),area];
 }
 // Telas de dentro não repetem o nome da aba no alto.
 const telaDeDentro=()=>document.body.classList.add('sub');

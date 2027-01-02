@@ -199,7 +199,7 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .musica svg text{font-family:"EB Garamond",Georgia,serif}
 .musica .n.outra{opacity:.5}
 .musica .realce{position:absolute;left:0;right:0;background:var(--faixa);border-radius:8px}
-.musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none}
+.musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none;will-change:transform}
 .deitar{display:none;text-align:center;margin:8px 0}
 @media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}
 .exercicio{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
@@ -795,10 +795,37 @@ function codigoDeEnvio(){
 async function enviarDoc(sufixo,texto){
   try{
     const r=await fetch(BANCO+codigoDeEnvio()+sufixo+'?key='+CHAVE_WEB,{method:'PATCH',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({fields:{texto:{stringValue:texto.slice(0,19000)},quando:{timestampValue:new Date().toISOString()}}})});
+      body:JSON.stringify({fields:{texto:{stringValue:texto},quando:{timestampValue:new Date().toISOString()}}})});
     return r.ok;
   }catch{return false}
 }
+// Fila dos comentários: fica no aparelho até o banco confirmar. "saida" é o que falta ir, "foi" o que já chegou.
+// O que passa do limite de um documento segue em "-2", "-3"...
+let despacho=null;
+const porEnviar=()=>guardado.ler('saida',{});
+function enfileirar(sufixo,texto){
+  const s=porEnviar();
+  if(texto===guardado.ler('foi',{})[sufixo])delete s[sufixo];else s[sufixo]=texto;
+  guardado.gravar('saida',s);return despachar();
+}
+function despachar(){
+  return despacho||=(async()=>{
+    for(;;){
+      const[sufixo,texto]=Object.entries(porEnviar())[0]||[];
+      if(sufixo==null)return true;
+      for(let i=0;i===0||i*19000<texto.length;i++)
+        if(!await enviarDoc(sufixo+(i?'-'+(i+1):''),texto.slice(i*19000,(i+1)*19000)))return false;
+      guardado.gravar('foi',{...guardado.ler('foi',{}),[sufixo]:texto});
+      const s=porEnviar();if(s[sufixo]===texto){delete s[sufixo];guardado.gravar('saida',s)}
+      guardado.gravar('envio.ok',true);
+    }
+  })().finally(()=>despacho=null);
+}
+// Depois do primeiro envio confirmado, e sem nada parado, copiar à mão deixa de ser preciso.
+const comentariosChegam=()=>guardado.ler('envio.ok',false)&&!Object.keys(porEnviar()).length;
+addEventListener('online',despachar);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)despachar()});
+setInterval(()=>{if(!document.hidden)despachar()},60000);
 // Caixa de texto para uma sugestão. aoMudar guarda no aparelho; enviar devolve se chegou.
 function folhaDeSugestao(titulo,valor,aoMudar,enviar){
   const campo=h('textarea',{rows:5,placeholder:'O que melhorar?',value:valor}),estado=h('p',{className:'mute'});
@@ -806,7 +833,7 @@ function folhaDeSugestao(titulo,valor,aoMudar,enviar){
   const mandar=botao('Enviar',async()=>{
     aoMudar(campo.value.trim());mandar.disabled=true;estado.textContent='Enviando…';
     const ok=await enviar();mandar.disabled=false;
-    estado.textContent=ok?'Enviado ✓':'Salvo no aparelho. O envio automático ainda não está ligado.';
+    estado.textContent=ok?'Enviado ✓':'Salvo no aparelho. Vai sozinho quando o envio funcionar.';
     if(ok)setTimeout(fechar,900);
   },'principal');
   campo.oninput=()=>aoMudar(campo.value.trim());
@@ -819,8 +846,10 @@ const sugestoes=()=>guardado.ler('sugestoes',{});
 const textoDasSugestoes=()=>Object.values(sugestoes()).map(s=>`${s.nome}: ${s.texto}`).join('\n');
 function sugerir(id,nome){
   folhaDeSugestao(nome,sugestoes()[id]?.texto||'',texto=>{const m=sugestoes();if(texto)m[id]={nome,texto};else delete m[id];guardado.gravar('sugestoes',m)},
-    ()=>enviarDoc('-app',textoDasSugestoes()));
+    ()=>enfileirar('-app',textoDasSugestoes()));
 }
+// O que ficou parado de outra vez (ou de antes desta versão) sai ao abrir. Espera o resto do app carregar.
+setTimeout(()=>Object.keys(sugestoes()).length?enfileirar('-app',textoDasSugestoes()):despachar(),1500);
 // Os botões de ouvir descem para um rodapé ao alcance do polegar, também os que aparecem depois.
 // ".ficam" marca os que fazem parte da explicação e ficam onde estão.
 function baixarOuvir(area,rodape){
@@ -2135,7 +2164,7 @@ function telaAjustes(){
     h('label',{},h('input',{type:'checkbox',checked:oitavaLivre(),onchange:ev=>guardado.gravar('oitavaLivre',ev.target.checked)}),'Aceitar outra oitava'),
     (app.modo==='regente'||app.simulando)&&sugestoesNosAjustes(),
     !app.simulando&&botao('Sair da conta',()=>app.sair(),'link'),
-    h('p',{className:'mute'},'Versão 39'));
+    h('p',{className:'mute'},'Versão 42'));
 }
 function sugestoesNosAjustes(){
   const copiar=(rotulo,texto)=>{
@@ -2143,7 +2172,7 @@ function sugestoesNosAjustes(){
     return b;
   };
   const area=h('textarea',{hidden:true,readOnly:true,rows:4});
-  return[h('h3',{},'Sugestões'),copiar('Copiar minhas sugestões',()=>textoDasSugestoes()||'Nada anotado ainda.'),copiar('Copiar o código de envio',codigoDeEnvio),area];
+  return[h('h3',{},'Sugestões'),comentariosChegam()?h('p',{className:'mute'},'Os comentários chegam sozinhos.'):copiar('Copiar minhas sugestões',()=>textoDasSugestoes()||'Nada anotado ainda.'),copiar('Copiar o código de envio',codigoDeEnvio),area];
 }
 // Telas de dentro não repetem o nome da aba no alto.
 const telaDeDentro=()=>document.body.classList.add('sub');
@@ -2211,6 +2240,204 @@ function telaMetronomo(){
   const desenhar=()=>tempos.replaceChildren(...[2,3,4,6].map(n=>botao(`${n} tempos`,()=>{por=n;batida=0;desenhar()},n===por?'marcado':'')));
   desenhar();
   mostrar(voltarAjustes('Metrônomo'),valor,desliza,tempos,ligar);telaDeDentro();
+}
+
+// ---------- Letra cantada ----------
+// Transforma as sílabas da partitura (português do Brasil ou latim eclesiástico) nos sons do sintetizador.
+// Cada sílaba vira {cons, vogal, coda}. Vogais: só a e i o u. Ainda não há é, ó nem vogais nasais.
+const VOGAIS='aeiou';
+const semAcentos=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const linguaDe=textos=>/[ãõçâêôà]/i.test(textos.join(' '))?'pt':'la';
+
+// Escolhe a vogal que sustenta a nota; as outras viram semivogais.
+function nucleo(grupo){
+  const com=[...grupo].findIndex(c=>c!==semAcentos(c));
+  if(com>=0)return com;
+  const fortes=[...grupo].map((c,i)=>'aeo'.includes(c)?i:-1).filter(i=>i>=0); // duas fortes: elisão, fica a última
+  return fortes.length?fortes[fortes.length-1]:0;
+}
+
+// Uma palavra (lista de sílabas como estão na partitura) em sons.
+function palavraEmSons(silabas,lingua){
+  const limpas=silabas.map(s=>s.toLowerCase().replace(/æ|ǽ|œ/g,'e').normalize('NFC').replace(/[^a-záàâãéêíóôõúüçñ]/g,''));
+  const palavra=limpas.join(''),plano=semAcentos(palavra.replace(/ç/g,'ss'));
+  // Posições na palavra inteira, para as regras que olham a sílaba vizinha.
+  const pt=lingua==='pt';
+  const vogalEm=i=>i>=0&&i<palavra.length&&VOGAIS.includes(semAcentos(palavra[i]));
+  // Em português, o "e" e o "o" átonos do fim soam "i" e "u".
+  const monossilabo=silabas.length===1;
+  const atonaFinal=pt&&(monossilabo?/^(de|que|se|me|te|lhe|e|o|os|do|dos|no|nos)$/.test(palavra)
+    :/[eo]s?$/.test(palavra)&&!/[áéíóúâêô]/.test(limpas[limpas.length-1])); // "próximo" sim, "também" não
+  let ini=0,lido=0; // "lido": letras já consumidas por um dígrafo que atravessa a sílaba
+  return limpas.map((sil,n)=>{
+    const a=ini,b=ini+sil.length;ini=b;
+    const cons=[],coda=[];let vogal=null;
+    for(let i=Math.max(a,lido);i<b;){
+      const c=palavra[i],d=palavra[i+1]||'',e=palavra[i+2]||'',ant=palavra[i-1]||'',lado=vogal?coda:cons;
+      const partido=i+1===b; // a letra seguinte já é da outra sílaba
+      const fraca=semAcentos(c);
+      if(VOGAIS.includes(fraca)){
+        // o grupo de vogais desta sílaba
+        let j=i;while(j<b&&vogalEm(j))j++;
+        const grupo=palavra.slice(i,j),k=nucleo(grupo);
+        [...grupo].forEach((v,m)=>{
+          let x=semAcentos(v);
+          if(!pt&&'ao'.includes(x)&&grupo[m+1]==='e')return; // "ae" e "oe" soam "e"
+          const final=atonaFinal&&n===silabas.length-1;
+          if(final&&x==='e')x='i';else if(final&&x==='o')x='u';
+          if(!vogal&&m>=k)vogal=x;else if(x!=='a')(vogal?coda:cons).push(x==='i'||x==='e'?'j':'w');
+        });
+        i=j;continue;
+      }
+      const prox=semAcentos(d),antV=vogalEm(i-1),proxV=vogalEm(i+1),frente=/^[ei]/.test(prox)||!pt&&/^(ae|oe)/.test(semAcentos(d+e));
+      let som=null,passo=1;
+      if(c==='ç')som='s';
+      else if(c==='c'){
+        if(d==='h'){som=pt?'ʃ':'k';passo=2}
+        else if(frente)som=pt?'s':ant==='s'?'ʃ':'tʃ';
+        else if(!pt&&d==='c'&&/^([ei]|ae|oe)/.test(semAcentos(e+(palavra[i+3]||''))))som='t';
+        else som='k';
+      }else if(c==='g'){
+        if(!pt&&d==='n'){if(!partido){som='ɲ';passo=2}}
+        else if(pt&&d==='u'&&/^[ei]/.test(semAcentos(e))){som='g';passo=2}
+        else if(frente)som=pt?'ʒ':'dʒ';
+        else som='g';
+      }else if(c==='q'){
+        som='k';
+        if(d==='u'){passo=2;if(!pt||!/^[ei]/.test(semAcentos(e))){lado.push(som);som='w'}}
+      }else if(c==='l'){
+        if(pt&&d==='h'){som='ʎ';passo=2}else som=pt&&!proxV?'w':'l';
+      }else if(c==='n'){
+        if(pt&&d==='h'){som='ɲ';passo=2}
+        else if(!pt&&ant==='g')som='ɲ';
+        else if(pt&&!proxV)som=/^[kgqc]/.test(d)?'ŋ':'n';
+        else som='n';
+      }else if(c==='m'){
+        som=pt&&!proxV&&!/^[pb]/.test(d)?'ŋ':'m';
+      }else if(c==='r'){
+        if(d==='r'){if(!partido){som='r';passo=2}}
+        else if(ant==='r')som='r';
+        else som=(i===0||pt&&/[nls]/.test(ant))?'r':'ɾ';
+      }else if(c==='s'){
+        if(d==='s'){if(!partido){som='s';passo=2}}
+        else if(d==='c'&&/^([ei]|ae|oe)/.test(semAcentos(e+(palavra[i+3]||'')))){if(!partido){som=pt?'s':'ʃ';passo=2}}
+        else if(ant==='s')som='s';
+        else if(pt&&antV&&proxV)som='z';
+        else som=pt&&/^[bdgvzmnlr]/.test(d)?'z':'s';
+      }else if(c==='t'){
+        if(d==='h'){som='t';passo=2}
+        else if(pt&&(prox==='i'||atonaFinal&&/^es?$/.test(palavra.slice(i+1))))som='tʃ';
+        else if(!pt&&prox==='i'&&vogalEm(i+2)&&!/[stx]/.test(ant))som='ts';
+        else som='t';
+      }else if(c==='d'){
+        som=pt&&(prox==='i'||atonaFinal&&/^es?$/.test(palavra.slice(i+1)))?'dʒ':'d';
+      }else if(c==='x'){
+        if(!pt){if(ant==='e'&&proxV){lado.push('g');som='z'}else if(d==='c'&&/^[ei]/.test(semAcentos(e))){lado.push('k');som='ʃ';passo=2}else{lado.push('k');som='s'}}
+        else if(i===1&&ant==='e')som=proxV?'z':'s';
+        else som=/(pro|ma|au)$/.test(plano.slice(0,i))?'s':'ʃ';
+      }else if(c==='p'&&d==='h'){som='f';passo=2}
+      else if(c==='j')som=pt?'ʒ':'j';
+      else if(c==='y')som='j';
+      else if(c==='z')som=pt&&!proxV?'s':'z';
+      else if(c==='h')som=null;
+      else if('bfkpvw'.includes(c))som=c;
+      else if(c==='ñ')som='ɲ';
+      if(som)(vogal?coda:cons).push(som);
+      i+=passo;lido=i;
+    }
+    return{cons,vogal,coda};
+  });
+}
+
+// ---------- A voz que canta a letra ----------
+// O sintetizador (voz.js: vogais por fonte e filtro, consoantes sobre elas, sem gravação) roda fora da tela,
+// trecho a trecho, cada voz separada. O som começa quando os primeiros segundos estão prontos.
+const TIMBRE_DA_VOZ={soprano:'f5',contralto:'f4',tenor:'m1',baixo:'m8',melodia:'f4'};
+
+// Divide o que uma voz canta em trechos curtos, cortando nas pausas e no fim das frases.
+function trechosDaVoz(notas,silabas,voz,lingua,seg){
+  const chave=t=>t.toFixed(2),daVoz=silabas.filter(s=>s.v===voz).sort((a,b)=>a.t-b.t),som=new Map();
+  for(let i=0;i<daVoz.length;){
+    let j=i;while(j<daVoz.length-1&&daVoz[j].h)j++;
+    const palavra=daVoz.slice(i,j+1);
+    palavraEmSons(palavra.map(s=>s.x),lingua).forEach((p,n)=>som.set(chave(palavra[n].t),{...p,fimDePalavra:n===palavra.length-1,pontua:/[,.;:!?]\W*$/.test(palavra[n].x)}));
+    i=j+1;
+  }
+  const linha=[];
+  for(const n of notas.filter(n=>n.voz===voz).sort((a,b)=>a.t-b.t||b.midi-a.midi)){
+    const ant=linha[linha.length-1],s=som.get(chave(n.t));
+    if(ant&&Math.abs(ant.t-n.t)<1e-3)continue; // divisão na mesma voz: canta a de cima
+    if(ant&&n.liga&&!s&&ant.midi===n.midi&&Math.abs(ant.t+ant.d-n.t)<1e-3){ant.d+=n.d;continue}
+    linha.push({t:n.t,d:n.d,midi:n.midi,s});
+  }
+  const trechos=[];let trecho=null,vogal='a',coda=[],antes=null,dura=0;
+  linha.forEach((n,i)=>{
+    const pausa=antes&&n.t-(antes.t+antes.d)>.05,frase=n.s&&antes&&antes.fecha;
+    if(!trecho||pausa||dura>=12||frase&&(frase.pontua&&dura>=2.5||dura>=6)){trecho={voz,t:n.t,fim:n.t,silabas:[]};trechos.push(trecho);dura=0}
+    if(n.s){vogal=n.s.vogal||vogal;coda=n.s.coda}
+    const prox=linha[i+1],ultima=!prox||prox.s||prox.t-(n.t+n.d)>.05; // a consoante final vai na última nota da sílaba
+    const total=(prox?Math.min(n.d,prox.t-n.t):n.d)*seg,cons=n.s?n.s.cons:[];
+    const fecho=ultima&&coda.length?Math.min(total*.4,.09*coda.length):0;
+    trecho.silabas.push({cons,vogal,midi:n.midi,dur:total-fecho});
+    if(fecho)trecho.silabas.push({cons:coda,vogal:null,midi:n.midi,dur:fecho,coda:true});
+    const atual=n.s||antes?.s;
+    antes={t:n.t,d:n.d,s:atual,fecha:prox?.s&&atual?.fimDePalavra?atual:null};
+    trecho.fim=n.t+n.d;dura+=total;
+  });
+  return trechos;
+}
+
+function criarCantor(notas,silabas,bpm,aoFalhar){
+  const lingua=linguaDe(silabas.map(s=>s.x)),prontos=new Map(),feitos=new Map();
+  let trabalhador=null,sessao=null;
+  function ligar(){
+    trabalhador=new Worker('voz.js?v=42');
+    trabalhador.onerror=e=>{console.error(e.message);aoFalhar()};
+    trabalhador.onmessage=({data:{id,y,erro}})=>{
+      if(erro){console.error(erro);return aoFalhar()}
+      const buffer=contexto().createBuffer(1,y.length,48000);buffer.getChannelData(0).set(y);
+      prontos.set(id,buffer);sessao?.chegou(id);
+    };
+  }
+  function trechos(ritmo){
+    if(!feitos.has(ritmo)){
+      feitos.clear();prontos.clear(); // guarda o som de um andamento só, para não pesar na memória
+      const seg=60/(bpm*ritmo/100),vozes=[...new Set(notas.map(n=>n.voz))];
+      feitos.set(ritmo,vozes.flatMap((v,k)=>trechosDaVoz(notas,silabas,v,lingua,seg).map((x,i)=>({...x,id:`${ritmo}|${v}|${i}`,semente:7+k*31+i}))).sort((a,b)=>a.t-b.t));
+    }
+    return feitos.get(ritmo);
+  }
+  // Canta a partir da semínima "de". volumes: por voz; voz ausente não soa. aoComecar(t0) recebe o instante do contexto.
+  function cantarDesde(de,ritmo,volumes,aoComecar,naTela){
+    const seg=60/(bpm*ritmo/100),c=contexto();
+    const lista=trechos(ritmo).filter(x=>x.fim>de+1e-3&&volumes[x.voz]);
+    const ganhos={};let t0=null,viva=true;
+    const soar=x=>{
+      const buffer=prontos.get(x.id);let g=ganhos[x.voz];
+      if(!g){g=ganhos[x.voz]=c.createGain();g.gain.value=volumes[x.voz];g.connect(saida)}
+      const inicio=t0+(x.t-de)*seg-.25,quando=Math.max(inicio,t0-.06,c.currentTime+.02),pulo=quando-inicio;
+      if(pulo>=buffer.duration)return;
+      const f=c.createBufferSource();f.buffer=buffer;f.connect(g);f.start(quando,pulo);
+      registrarFonte([f],quando+buffer.duration-pulo+.05,g);
+    };
+    const comecarSePronto=()=>{
+      // espera os primeiros seis segundos de todas as vozes
+      if(t0!==null||lista.some(x=>x.t<de+6/seg&&!prontos.has(x.id)))return;
+      t0=c.currentTime+.3;lista.filter(x=>prontos.has(x.id)).forEach(soar);aoComecar(t0);
+    };
+    sessao={chegou(id){
+      if(!naTela())return fechar(); // saiu da partitura por outra aba: nada mais soa
+      const x=lista.find(x=>x.id===id);if(!viva||!x)return;
+      if(t0===null)comecarSePronto();else soar(x);
+    }};
+    if(!trabalhador)ligar();
+    trabalhador.postMessage(lista.filter(x=>!prontos.has(x.id)).map(x=>({id:x.id,voz:TIMBRE_DA_VOZ[x.voz],silabas:x.silabas,semente:x.semente})));
+    const esta=sessao;
+    queueMicrotask(()=>{if(viva&&sessao===esta&&naTela())comecarSePronto()});
+    return{parar(){viva=false;if(sessao===esta){sessao=null;trabalhador?.postMessage([])}}};
+  }
+  function fechar(){sessao=null;trabalhador?.terminate();trabalhador=null;prontos.clear();feitos.clear()}
+  return{cantar:cantarDesde,fechar};
 }
 
 // ---------- Regente ----------
@@ -2405,7 +2632,7 @@ const OUVIR={juntas:'Juntas',so:'Só a minha',sem:'Sem a minha'};
 
 const chaveDoAcervo=()=>guardado.ler('acervo.chave','');
 async function abrirCifrado(arquivo){
-  const r=await fetch(`acervo/${arquivo}?v=39`);if(!r.ok)throw new Error('rede');
+  const r=await fetch(`acervo/${arquivo}?v=42`);if(!r.ok)throw new Error('rede');
   const dados=await r.arrayBuffer();
   const resumo=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(chaveDoAcervo().toUpperCase().replace(/[^A-Z0-9]/g,'')));
   const chave=await crypto.subtle.importKey('raw',resumo,'AES-GCM',false,['decrypt']);
@@ -2485,7 +2712,8 @@ function notasDaPartitura(svgEl){
     if(n.liga&&antes&&Math.abs(antes.t+antes.d-n.t)<1e-3)antes.d+=n.d;
     else sons.push(aberto[n.voz+n.midi]={voz:n.voz,t:n.t,d:n.d,midi:n.midi});
   }
-  return{notas,sons,fim:Math.max(...notas.map(n=>n.t+n.d)),bpm:notas[0].bpm};
+  const silabas=[...svgEl.querySelectorAll('g.s[data-v]')].map(g=>({v:g.dataset.v,t:+g.dataset.t,x:g.dataset.x,h:!!g.dataset.h}));
+  return{notas,sons,silabas,fim:Math.max(...notas.map(n=>n.t+n.d)),bpm:notas[0].bpm};
 }
 
 async function telaPeca(peca){
@@ -2498,6 +2726,9 @@ async function telaPeca(peca){
   // Quais vozes a peça tem. "melodia" (uníssono, antífona) é de todos: vale sempre como a própria voz.
   const presentes=new Set([...partitura.querySelectorAll('g.n')].map(g=>g.dataset.v)),coro=Object.keys(NAIPES).filter(v=>presentes.has(v));
   let voz=coro.includes(vozEscolhida())?vozEscolhida():coro[0]||'melodia',ouvir=guardado.ler('rep.ouvir','juntas'),ritmo=guardado.ler('rep.ritmo',100);
+  // A voz que canta a letra está em experiência: só o maestro a vê; o coro ouve o som de sempre.
+  const maestro=app.modo==='regente'&&!app.simulando;
+  let comVoz=maestro&&guardado.ler('rep.som','')==='voz',cantor=null;
   let dados,pontos=[],faixa=0,inicio=0,tocando=null; // "faixa": momento em semínimas; "inicio": de onde o ▶ parte
 
   const realce=h('i',{className:'realce'}),cursor=h('i',{className:'cursor'}),
@@ -2513,10 +2744,11 @@ async function telaPeca(peca){
   const naipes=h('div',{className:'grupo-botoes'}),modo=botao('',()=>{
     const ids=Object.keys(OUVIR);ouvir=ids[(ids.indexOf(ouvir)+1)%ids.length];guardado.gravar('rep.ouvir',ouvir);desenharControles();recomecar()});
   const velocidade=botao('',()=>{const v=[60,75,90,100,115];ritmo=v[(v.indexOf(ritmo)+1)%v.length];guardado.gravar('rep.ritmo',ritmo);desenharControles();recomecar()});
+  const somVoz=botao('Voz',()=>{const ia=!!tocando;pausar();comVoz=!comVoz;guardado.gravar('rep.som',comVoz?'voz':'');desenharControles();if(ia)comecar()});
   const barra=h('div',{className:'barra'},botao('‹',()=>{fim();telaRepertorio()},'fechar'),
     botao('⏮',()=>{const ia=!!tocando;pausar();irPara(0);if(ia)comecar()}),tocar,
     botao('Tom',()=>{pausar();acordar();const n=dados.sons.find(s=>ehMinha(s.voz)&&s.t+s.d>inicio+1e-3);if(n)nota(n.midi,0,1.2,.35)}),
-    atalhos,naipes,coro.length>1&&modo,velocidade);
+    atalhos,naipes,coro.length>1&&modo,velocidade,maestro&&somVoz);
   if(coro.length<2){ouvir='juntas';naipes.hidden=true}
   const tela=h('div',{className:'estudo'},barra,rolo,h('p',{className:'deitar mute'},'Deite o celular para ver mais música.'));
 
@@ -2526,6 +2758,7 @@ async function telaPeca(peca){
       b.setAttribute('aria-label',VOZES[id].nome);b.setAttribute('aria-pressed',id===voz);return b;
     }));
     modo.textContent=OUVIR[ouvir];velocidade.textContent=ritmo+'%';
+    somVoz.className=comVoz?'marcado':'';somVoz.setAttribute('aria-pressed',comVoz);
   }
   const ehMinha=v=>v===voz||v==='melodia';
   const segPorTempo=()=>60/(dados.bpm*ritmo/100);
@@ -2567,30 +2800,51 @@ async function telaPeca(peca){
     acordar();parar();
     if(inicio>=dados.fim-1e-3)inicio=0;
     const de=inicio,s=segPorTempo();
-    for(const n of dados.sons){
-      if(n.t+n.d<=de+1e-3)continue;
-      const minha=ehMinha(n.voz);
-      if(ouvir==='so'&&!minha||ouvir==='sem'&&minha)continue;
-      const t=Math.max(n.t,de);
-      nota(n.midi,(t-de)*s,(n.t+n.d-t)*s*.98,minha?.3:ouvir==='juntas'?.11:.16);
-    }
-    const t0=contexto().currentTime+.06;
-    tocando={};tocar.textContent='❚❚';tocar.setAttribute('aria-label','Pausar');
-    const quadro=()=>{
+    const audivel=v=>!(ouvir==='so'&&!ehMinha(v))&&!(ouvir==='sem'&&ehMinha(v));
+    let t0;
+    const andar=()=>{
       if(!tocando||!tela.isConnected)return;
       const t=de+Math.max(0,contexto().currentTime-t0)/s;
       if(t>=dados.fim){pausar();return irPara(0)}
-      irPara(t);tocando.quadro=requestAnimationFrame(quadro);
+      irPara(t);tocando.quadro=requestAnimationFrame(andar);
     };
-    quadro();
+    const botaoTocando=(texto,rotulo)=>{tocar.textContent=texto;tocar.setAttribute('aria-label',rotulo)};
+    if(comVoz&&dados.silabas.length){
+      cantor||=criarCantor(dados.notas,dados.silabas,dados.bpm,()=>{pausar();comVoz=false;desenharControles();somVoz.textContent='Voz falhou'});
+      const volumes={};
+      for(const v of presentes)if(audivel(v))volumes[v]=ehMinha(v)?1:ouvir==='juntas'?.4:.55;
+      tocando={};botaoTocando('…','Preparando a voz; toque para cancelar');
+      tocando.voz=cantor.cantar(de,ritmo,volumes,quando=>{t0=quando;botaoTocando('❚❚','Pausar');andar()},()=>tela.isConnected);
+      return;
+    }
+    t0=contexto().currentTime+.06;
+    const fila=dados.sons.filter(n=>n.t+n.d>de+1e-3&&audivel(n.voz));
+    // As notas entram aos poucos, só as do próximo segundo e meio: agendar a peça inteira de uma vez
+    // cria milhares de nós de áudio e trava o celular.
+    let i=0;
+    const alimentar=()=>{
+      const passado=contexto().currentTime-t0;
+      for(;i<fila.length;i++){
+        const n=fila[i],ini=(Math.max(n.t,de)-de)*s,fim=(n.t+n.d-de)*s;
+        if(ini>passado+1.5)break;
+        const atraso=Math.max(0,passado-ini); // o relógio da tela pode ter parado (app em segundo plano)
+        const dur=(fim-ini)*.98-atraso;
+        if(dur>.05)nota(n.midi,Math.max(0,ini-passado),dur,ehMinha(n.voz)?.3:ouvir==='juntas'?.11:.16);
+      }
+    };
+    alimentar();
+    // saindo da tela (outra aba) o mostrar() já calou o som; o relógio precisa parar junto
+    const relogio=setInterval(()=>tela.isConnected?alimentar():clearInterval(relogio),200);
+    tocando={relogio};botaoTocando('❚❚','Pausar');
+    andar();
   }
   function pausar(){
-    if(tocando)cancelAnimationFrame(tocando.quadro);
+    if(tocando){cancelAnimationFrame(tocando.quadro);clearInterval(tocando.relogio);tocando.voz?.parar()}
     tocando=null;inicio=faixa;parar();tocar.textContent='▶';tocar.setAttribute('aria-label','Tocar');
   }
   function recomecar(){if(tocando){pausar();comecar()}}
   const ajustar=()=>{if(!tela.isConnected)return fim();medir()};
-  function fim(){pausar();removeEventListener('resize',ajustar)}
+  function fim(){pausar();cantor?.fechar();cantor=null;removeEventListener('resize',ajustar)}
   // Tocar na partitura leva o começo para a nota mais próxima.
   folha.addEventListener('click',ev=>{
     const x=ev.clientX-folha.getBoundingClientRect().left;
