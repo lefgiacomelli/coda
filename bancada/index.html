@@ -195,13 +195,15 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .grupo-partes{display:flex;gap:4px}.estudo .barra .grupo-partes button{min-width:36px;padding:4px 8px;border-color:var(--linha)}
 .rolo{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .musica{position:relative;display:flex;align-items:center;height:100%;width:max-content;padding-right:40vw;cursor:pointer;will-change:transform}
-.musica svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
+.musica>svg{display:block;position:relative;height:calc(100% - 10px);width:auto;max-height:440px}
 .musica svg text{font-family:"EB Garamond",Georgia,serif}
-.musica .n.outra{opacity:.5}
+/* Opacidade no traço e no preenchimento, não no grupo: opacidade de grupo vira uma camada por nota e a rolagem engasga. */
+.musica .n.outra{fill-opacity:.5;stroke-opacity:.5}
+.musica>svg.montada{overflow:visible;fill:currentColor}.musica>svg.montada path,.musica>svg.montada polygon,.musica>svg.montada ellipse,.musica>svg.montada rect,.musica>svg.montada polyline{stroke:currentColor}
 .musica .realce{position:absolute;left:0;right:0;background:var(--faixa);border-radius:8px}
 .musica .cursor{position:absolute;left:-3px;top:0;bottom:0;width:2px;background:var(--destaque);opacity:.55;pointer-events:none;will-change:transform}
 .deitar{display:none;text-align:center;margin:8px 0}
-@media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}
+@media (orientation:portrait){.musica>svg{height:min(100%,62vh)}.deitar{display:block}}
 .exercicio{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
 :root{--vaga:170px}
 /* O rodapé tem altura fixa; só o botão gruda na tela quando o exercício é mais alto que ela. */
@@ -1952,7 +1954,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 43 · nada aqui fica registrado.'));
+    !comentariosChegam()&&copiar,!comentariosChegam()&&area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 45 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){

@@ -1,0 +1,3 @@
+verovio-6.5.0.js: Verovio 6.5.0 (https://www.verovio.org, https://github.com/rism-digital/verovio),
+sem alterações, distribuído sob a GNU LGPL v3 (https://www.gnu.org/licenses/lgpl-3.0.txt).
+Traz as fontes musicais Leipzig e Bravura (SIL Open Font License 1.1).
