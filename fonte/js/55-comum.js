@@ -61,8 +61,19 @@ function sugerir(id,nome){
 // ".ficam" marca os que fazem parte da explicação e ficam onde estão.
 function baixarOuvir(area,rodape){
   const mover=()=>area.querySelectorAll('.dupla:has(button.ouvir),button.ouvir').forEach(b=>{
-    if(!b.closest('.rodape,.ficam')&&!(b.tagName==='BUTTON'&&b.closest('.dupla')))rodape().append(b);
+    if(!b.closest('.rodape,.ficam,.painel')&&!(b.tagName==='BUTTON'&&b.closest('.dupla')))rodape().append(b);
   });
   const vigia=new MutationObserver(mover);vigia.observe(area,{childList:true,subtree:true});mover();
   return()=>vigia.disconnect();
 }
+
+// ---------- Painel de resultado ----------
+// Sobe de baixo sobre o lugar reservado ao "Repetir"; nada na tela muda de posição. Peça única, no app e nos Testes.
+// certo: true, false ou null (sem nota). detalhe: nós extras (selo de oitava, régua...). acoes: botões.
+function painelResultado({certo,texto,detalhe=[],acoes=[]}){
+  return h('div',{className:'painel'+(certo==null?'':certo?' bom':' ruim'),role:'status'},
+    certo!=null&&h('p',{className:'painel-titulo'},certo?'✓ Acertou':'✗ Errou'),
+    texto&&h('p',{},texto),detalhe,h('div',{className:'painel-acoes'},acoes));
+}
+// O painel cobre o rodapé: os botões de ouvir de lá ganham cópias dentro dele.
+const ouvirNoPainel=rodape=>[...rodape?.querySelectorAll('button.ouvir')||[]].filter(b=>!b.hidden).map(b=>botao(b.textContent,()=>b.click(),'ouvir'));

@@ -39,9 +39,9 @@ function novaVida(el,outro){
     // Fim do exemplo: certo true/false (ou null para neutro), uma frase e um "outro".
     fim(certo,texto,...mais){
       if(c.feito||!c.vivo())return;c.feito=true;
-      const caixa=h('div',{className:'fim '+(certo==null?'':certo?'bom':'ruim')},
-        certo!=null&&h('span',{className:'selo'},certo?'✓':'✗'),h('p',{},texto||''),mais,botao('Outro exemplo',outro,'principal'));
-      el.append(caixa);caixa.scrollIntoView({block:'nearest',behavior:'smooth'});
+      const extras=mais.flat(9).filter(Boolean),botoes=extras.filter(x=>x.matches?.('button'));
+      el.append(painelResultado({certo,texto,detalhe:extras.filter(x=>!botoes.includes(x)),
+        acoes:[...ouvirNoPainel(el.querySelector(':scope>.rodape')),...botoes,botao('Outro exemplo',outro,'principal')]}));
     }
   };
   return c;
@@ -171,7 +171,9 @@ function telaExercicio(e,i){
 function montarExemplo(v,area){
   desmontar();emTela=[v,area];area.replaceChildren();area.classList.remove('deitado');
   const c=novaVida(area,()=>montarExemplo(v,area));
-  c.aoSair(baixarOuvir(area,()=>area.querySelector(':scope>.rodape')||area.appendChild(h('div',{className:'rodape'}))));
+  // O rodapé existe sempre: é o lugar reservado ao "Repetir" e, depois, ao painel de resultado.
+  const rodape=()=>area.querySelector(':scope>.rodape')||area.appendChild(h('div',{className:'rodape'}));
+  rodape();c.aoSair(baixarOuvir(area,rodape));
   try{v.montar(c)}catch(err){console.error(err);area.append(h('p',{className:'erro'},'Falhou ao abrir.'),botao('Tentar de novo',()=>montarExemplo(v,area)))}
 }
 document.querySelector('.folha-fundo')?.remove();
@@ -179,6 +181,6 @@ agendarEnvio();
 // Ao sair do app tudo desliga; ao voltar, o exemplo em andamento recomeça (o respondido fica).
 let interrompido=false;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){interrompido=!!emTela?.[1].isConnected&&!emTela[1].querySelector('.fim');if(interrompido)desmontar();else{parar();fecharMic()}}
+  if(document.hidden){interrompido=!!emTela?.[1].isConnected&&!emTela[1].querySelector('.painel');if(interrompido)desmontar();else{parar();fecharMic()}}
   else if(interrompido){interrompido=false;montarExemplo(...emTela)}
 });

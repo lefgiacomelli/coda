@@ -48,7 +48,7 @@ function rodar(tela,opcoes){
   }
   function sair(){encerrar();document.body.classList.remove('em-exercicio');opcoes.aoSair()}
   function perguntar(){
-    limpar();rodape.replaceChildren();retorno.hidden=true;retorno.className='retorno';
+    limpar();rodape.replaceChildren();retorno.hidden=true;
     const i=respostas.length;
     barra.style.width=100*i/rodadas+'%';contador.textContent=`${i+1}/${rodadas}`;
     let respondida=false;
@@ -60,19 +60,18 @@ function rodar(tela,opcoes){
         respostas.push({certo,item:extra.item,cents:extra.cents});
         // Guarda o que já foi feito, caso o app seja fechado no meio.
         if(registrar)guardado.gravar('rascunho',{...montarRegistro(ex,nivel,respostas,tempo.segundos()),...opcoes.dono});
-        mostrarRetorno(certo,extra.texto);
+        mostrarRetorno(certo,extra);
       }});
       corpo.replaceChildren(atual.el);
     }catch(e){console.error(e);corpo.replaceChildren(h('p',{className:'erro'},'Este exercício falhou ao abrir.'),botao('Outra pergunta',perguntar))}
     scrollTo(0,0);
   }
-  function mostrarRetorno(certo,texto){
+  function mostrarRetorno(certo,{texto,detalhe,acoes}){
     barra.style.width=100*respostas.length/rodadas+'%';
     const ultima=respostas.length>=rodadas;
     const seguir=botao(ultima?'Ver resultado':'Continuar',()=>ultima?resultado():perguntar(),'principal');
-    retorno.replaceChildren(h('p',{},h('b',{},certo?'✓ Certo':'✗ Errou'),' ',texto||''),seguir);
-    retorno.className='retorno '+(certo?'bom':'ruim');retorno.hidden=false;
-    seguir.scrollIntoView({block:'nearest',behavior:'smooth'});
+    retorno.replaceChildren(painelResultado({certo,texto,detalhe,acoes:[acoes||ouvirNoPainel(rodape),seguir].flat()}));
+    retorno.hidden=false;
   }
   function resultado(){
     const reg=encerrar();

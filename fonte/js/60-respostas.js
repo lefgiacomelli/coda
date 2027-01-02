@@ -67,7 +67,7 @@ const RESPOSTAS={
       };
       return b;
     });
-    const el=h('div',{},botaoOuvir(q.tocar),h('div',{className:'escada'},[...degraus].reverse()));
+    const el=h('div',{},botaoOuvir(q.tocar),h('div',{className:'escada'+(degraus.length>8?' longa':'')},[...degraus].reverse()));
     tocarLogo(q.tocar);
     return{el};
   },
@@ -189,7 +189,7 @@ const RESPOSTAS={
     }
     function terminar(pulou){
       if(feito)return;feito=true;vez++;clearInterval(relogio);parar();fecharMic();
-      microfone.hidden=repetir.hidden=pular.hidden=true;if(barra)barra.hidden=true;dica.textContent=erro.textContent='';
+      microfone.hidden=repetir.hidden=pular.hidden=true;dica.textContent=erro.textContent='';
       const certo=!pulou&&notas.length===q.alvos.length&&notas.every(n=>n.certa);
       const media=notas.length?Math.round(notas.reduce((s,n)=>s+n.cents,0)/notas.length):null;
       let frase='';
@@ -209,9 +209,9 @@ const RESPOSTAS={
           :`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`));
       }
       const tocarDepois=f=>()=>{renovarSom();acordar();parar();f()};
-      depois.append(h('div',{className:'linha-botoes dupla'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false)),'ouvir'),
-        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito),'ouvir')));
-      api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
+      const acoes=[uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false)),'ouvir'),
+        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito),'ouvir')].filter(Boolean);
+      api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media,detalhe:[...depois.childNodes],acoes});
     }
     // A primeira permissão precisa vir de um toque.
     async function comecar(){
@@ -225,7 +225,7 @@ const RESPOSTAS={
     const repetir=botao(uma?'▶  Repetir a nota base':'▶  Repetir o tom e a 1ª nota',()=>ciclo(),'ouvir repetir');repetir.hidden=true;
     const pular=botao('Pular',()=>terminar(true),'link');
     if(uma)a.el.append(microfone);
-    const el=h('div',{},lugar,uma?a.el:[barra,microfone],dica,erro,repetir,depois,pular);
+    const el=h('div',{},lugar,uma?a.el:[barra,microfone],dica,erro,repetir,pular);
     const escondeu=()=>{if(document.hidden&&!feito){vez++;desistir('')}};
     document.addEventListener('visibilitychange',escondeu);
     desenharVisual();

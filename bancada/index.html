@@ -90,7 +90,6 @@ button.ouvir{display:block;width:100%;margin:0 0 14px}
 .opcao{min-width:0;min-height:56px;padding:8px 4px;line-height:1.25}.opcoes.tres .opcao,.opcoes.quatro .opcao{font-size:16px}
 .opcao .partitura{pointer-events:none}
 button.opcao.certa{border-color:var(--certo);background:var(--bom-bg);opacity:1}button.opcao.errada{border-color:var(--errado);background:var(--ruim-bg)}
-.retorno{margin:16px 0 0;padding:14px;border-radius:14px}.retorno.bom{background:var(--bom-bg)}.retorno.ruim{background:var(--ruim-bg)}.retorno button{margin-bottom:0}.retorno p{margin:0}
 .partitura{min-height:70px;margin:0 0 8px;text-align:center}.partitura svg{display:block;margin:0 auto;overflow:visible}
 .partitura .alvo{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .opcoes .partitura{margin:0}
@@ -115,7 +114,7 @@ svg.mic{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:8px;fill:no
 
 /* linhas de escolha em colunas iguais */
 .vozes{display:grid;grid-template-columns:repeat(4,1fr)}.vozes button{padding:10px 0;font-size:16px}
-.exercicio button.link{display:block;margin:4px auto 0}.exercicio .retorno button.link{margin:0 auto}
+.exercicio button.link{display:block;margin:4px auto 0}
 .exercicio .mute{text-align:center}
 
 /* relatório */
@@ -189,10 +188,12 @@ body.estudando #tela{max-width:none;padding:calc(env(safe-area-inset-top) + 6px)
 .deitar{display:none;text-align:center;margin:8px 0}
 @media (orientation:portrait){.musica svg{height:min(100%,62vh)}.deitar{display:block}}
 .exercicio{display:flex;flex-direction:column;min-height:calc(100vh - 44px);min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 44px)}
-.rodape{order:9;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:4;padding-top:8px;background:var(--bg)}
-.rodape:empty{display:none}.rodape button.ouvir{display:block;width:100%;min-height:64px;margin:8px 0 0;font-size:18px;font-weight:700;background:var(--faixa)}
+:root{--vaga:170px}
+/* O rodapé tem altura fixa; só o botão gruda na tela quando o exercício é mais alto que ela. */
+.rodape{order:9;flex:none;min-height:var(--vaga);position:sticky;bottom:calc(80px - var(--vaga));z-index:4;padding-top:8px;pointer-events:none}
+.rodape>*{pointer-events:auto}
+.rodape button.ouvir{display:block;width:100%;min-height:64px;margin:8px 0 0;font-size:18px;font-weight:700;background:var(--faixa)}
 .rodape .dupla{display:flex;gap:8px;margin:8px 0 0}.rodape .dupla button.ouvir{flex:1;margin:0}
-.retorno button{scroll-margin-bottom:180px}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
 button.par{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;margin:0;font-size:21px}
 button.par b{font-size:26px}button.par small{font-size:15px;color:var(--mute)}
@@ -208,6 +209,19 @@ button.par:disabled{opacity:.35}button.par.certa{border-color:var(--certo);backg
 .vozes-cantor button{flex:1;min-width:0;padding-left:4px;padding-right:4px}
 .peca{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.peca .cartao{flex:1;min-width:0;margin:0}.peca>button:not(.cartao){flex:none;padding:8px 10px;font-size:15px}
 .filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.filtros select{padding:10px 6px;font-size:15px}
+.painel{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;max-height:75%;overflow:auto;
+  min-height:calc(var(--vaga) + env(safe-area-inset-bottom) + 30px);padding:14px max(16px,calc(50% - 294px)) calc(env(safe-area-inset-bottom) + 16px);
+  border-radius:22px 22px 0 0;background:var(--faixa);box-shadow:0 -6px 24px #0002;text-align:center;animation:painel-sobe .22s ease-out}
+.painel.bom{background:var(--bom-bg)}.painel.ruim{background:var(--ruim-bg)}
+.painel p{margin:0 0 6px}.painel .painel-titulo{font-size:24px;font-weight:700}.painel.bom .painel-titulo{color:var(--certo)}.painel.ruim .painel-titulo{color:var(--errado)}
+.painel-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
+.painel-acoes button{min-height:56px;margin:0}.painel-acoes button.ouvir{flex:1 1 30%;width:auto;background:var(--bg);font-weight:700}
+.painel-acoes button.principal{flex:2 1 40%;width:auto}
+@keyframes painel-sobe{from{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.painel{animation:none}}
+/* Botão que sai de cena no meio do exercício continua ocupando o lugar, para nada andar. */
+.exercicio .corpo button[hidden]:not(.ouvir),.palco button[hidden]:not(.ouvir):not(.entrar-deitado){display:block!important;visibility:hidden}
+.escada.longa{gap:3px}.escada.longa .degrau{min-height:29px;padding:1px 6px;font-size:15px}
 
 /* ---------- bancada de teste ---------- */
 .centro{text-align:center}button.centro{text-align:center!important;margin-top:28px}
@@ -222,10 +236,6 @@ button.linha-ex{display:flex;gap:12px;align-items:center;width:100%;text-align:l
 button.ouvir.grande{min-height:64px;font-size:19px;font-weight:700}
 .dupla{margin-bottom:12px}.dupla button.ouvir{margin:0}
 button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!important}button.errada{border-color:var(--errado)!important;background:var(--ruim-bg)!important}
-.fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
-.fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
-.fim .selo{display:block;font-size:34px;font-weight:700;line-height:1;margin-bottom:8px}.fim.bom .selo{color:var(--certo)}.fim.ruim .selo{color:var(--errado)}
-.fim button.principal{margin-bottom:0}.fim button.ouvir{background:var(--bg)}
 @keyframes sobe{from{transform:translateY(14px);opacity:0}}
 .titulao{text-align:center;margin:6px 0 14px}.titulao b{font:400 26px/1.25 var(--d)}
 .dois{display:flex;gap:12px;justify-content:center}
@@ -292,6 +302,7 @@ button.largo-cheio{width:100%}[role=status] p.bom{color:var(--certo)}[role=statu
 .palco{display:flex;flex-direction:column;min-height:calc(100vh - 250px);min-height:calc(100dvh - 250px)}
 .palco.deitado{min-height:0}.palco.deitado>.rodape{bottom:0;padding-top:4px;flex:none}.palco.deitado>.rodape button.ouvir{min-height:46px;margin-top:4px}
 .palco::before{content:'';margin-top:auto}.palco.deitado::before{display:none}
+.palco.deitado>.rodape{min-height:0}
 </style></head>
 <body>
 <main id="instala" hidden>
@@ -873,11 +884,22 @@ function sugerir(id,nome){
 // ".ficam" marca os que fazem parte da explicação e ficam onde estão.
 function baixarOuvir(area,rodape){
   const mover=()=>area.querySelectorAll('.dupla:has(button.ouvir),button.ouvir').forEach(b=>{
-    if(!b.closest('.rodape,.ficam')&&!(b.tagName==='BUTTON'&&b.closest('.dupla')))rodape().append(b);
+    if(!b.closest('.rodape,.ficam,.painel')&&!(b.tagName==='BUTTON'&&b.closest('.dupla')))rodape().append(b);
   });
   const vigia=new MutationObserver(mover);vigia.observe(area,{childList:true,subtree:true});mover();
   return()=>vigia.disconnect();
 }
+
+// ---------- Painel de resultado ----------
+// Sobe de baixo sobre o lugar reservado ao "Repetir"; nada na tela muda de posição. Peça única, no app e nos Testes.
+// certo: true, false ou null (sem nota). detalhe: nós extras (selo de oitava, régua...). acoes: botões.
+function painelResultado({certo,texto,detalhe=[],acoes=[]}){
+  return h('div',{className:'painel'+(certo==null?'':certo?' bom':' ruim'),role:'status'},
+    certo!=null&&h('p',{className:'painel-titulo'},certo?'✓ Acertou':'✗ Errou'),
+    texto&&h('p',{},texto),detalhe,h('div',{className:'painel-acoes'},acoes));
+}
+// O painel cobre o rodapé: os botões de ouvir de lá ganham cópias dentro dele.
+const ouvirNoPainel=rodape=>[...rodape?.querySelectorAll('button.ouvir')||[]].filter(b=>!b.hidden).map(b=>botao(b.textContent,()=>b.click(),'ouvir'));
 
 // ---------- Coletas provisórias ----------
 // Ligar: pôr o tipo aqui (ex.: 'gravacao-passo': true) e chamar coletar() onde o dado nasce. Desligar: tirar daqui.
@@ -956,7 +978,7 @@ const RESPOSTAS={
       };
       return b;
     });
-    const el=h('div',{},botaoOuvir(q.tocar),h('div',{className:'escada'},[...degraus].reverse()));
+    const el=h('div',{},botaoOuvir(q.tocar),h('div',{className:'escada'+(degraus.length>8?' longa':'')},[...degraus].reverse()));
     tocarLogo(q.tocar);
     return{el};
   },
@@ -1078,7 +1100,7 @@ const RESPOSTAS={
     }
     function terminar(pulou){
       if(feito)return;feito=true;vez++;clearInterval(relogio);parar();fecharMic();
-      microfone.hidden=repetir.hidden=pular.hidden=true;if(barra)barra.hidden=true;dica.textContent=erro.textContent='';
+      microfone.hidden=repetir.hidden=pular.hidden=true;dica.textContent=erro.textContent='';
       const certo=!pulou&&notas.length===q.alvos.length&&notas.every(n=>n.certa);
       const media=notas.length?Math.round(notas.reduce((s,n)=>s+n.cents,0)/notas.length):null;
       let frase='';
@@ -1098,9 +1120,9 @@ const RESPOSTAS={
           :`${fora.length} ${fora.length>1?'notas':'nota'} em outra oitava`));
       }
       const tocarDepois=f=>()=>{renovarSom();acordar();parar();f()};
-      depois.append(h('div',{className:'linha-botoes dupla'},uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false)),'ouvir'),
-        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito),'ouvir')));
-      api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media});
+      const acoes=[uma&&botao('▶  Nota base',tocarDepois(()=>q.referencia(false)),'ouvir'),
+        q.gabarito&&botao(uma?'▶  Resposta':'▶  Ouvir a melodia',tocarDepois(q.gabarito),'ouvir')].filter(Boolean);
+      api.responder(certo,{item:q.item,texto:[frase,q.explicacao].filter(Boolean).join(' '),cents:pulou?null:media,detalhe:[...depois.childNodes],acoes});
     }
     // A primeira permissão precisa vir de um toque.
     async function comecar(){
@@ -1114,7 +1136,7 @@ const RESPOSTAS={
     const repetir=botao(uma?'▶  Repetir a nota base':'▶  Repetir o tom e a 1ª nota',()=>ciclo(),'ouvir repetir');repetir.hidden=true;
     const pular=botao('Pular',()=>terminar(true),'link');
     if(uma)a.el.append(microfone);
-    const el=h('div',{},lugar,uma?a.el:[barra,microfone],dica,erro,repetir,depois,pular);
+    const el=h('div',{},lugar,uma?a.el:[barra,microfone],dica,erro,repetir,pular);
     const escondeu=()=>{if(document.hidden&&!feito){vez++;desistir('')}};
     document.addEventListener('visibilitychange',escondeu);
     desenharVisual();
@@ -1804,9 +1826,9 @@ function novaVida(el,outro){
     // Fim do exemplo: certo true/false (ou null para neutro), uma frase e um "outro".
     fim(certo,texto,...mais){
       if(c.feito||!c.vivo())return;c.feito=true;
-      const caixa=h('div',{className:'fim '+(certo==null?'':certo?'bom':'ruim')},
-        certo!=null&&h('span',{className:'selo'},certo?'✓':'✗'),h('p',{},texto||''),mais,botao('Outro exemplo',outro,'principal'));
-      el.append(caixa);caixa.scrollIntoView({block:'nearest',behavior:'smooth'});
+      const extras=mais.flat(9).filter(Boolean),botoes=extras.filter(x=>x.matches?.('button'));
+      el.append(painelResultado({certo,texto,detalhe:extras.filter(x=>!botoes.includes(x)),
+        acoes:[...ouvirNoPainel(el.querySelector(':scope>.rodape')),...botoes,botao('Outro exemplo',outro,'principal')]}));
     }
   };
   return c;
@@ -1880,7 +1902,7 @@ function telaInicial(){
   $tela.replaceChildren(h('p',{className:'mute'},'Toque num exercício, experimente e marque o que achou.'),botao('⚙︎  Configurações',telaConfig,'largo centro-t'),botao('🎙  Enviar gravações',telaGravacoes,'largo centro-t'),
     ...(proximos.length?[h('h2',{className:'grupo'},'Próximos testes'),...proximos.map(linha)]:[]),
     ...grupos.flatMap(([cat,nome])=>[h('h2',{className:'grupo '+cat},nome),...BANCADA.filter(e=>e.cat===cat&&!e.proximo).map(linha)]),
-    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 37 · nada aqui fica registrado.'));
+    copiar,area,botaoFeedback('geral.obs','Sugestão geral'),h('p',{className:'mute'},'Versão 38 · nada aqui fica registrado.'));
   scrollTo(0,0);
 }
 function telaConfig(){
@@ -1936,7 +1958,9 @@ function telaExercicio(e,i){
 function montarExemplo(v,area){
   desmontar();emTela=[v,area];area.replaceChildren();area.classList.remove('deitado');
   const c=novaVida(area,()=>montarExemplo(v,area));
-  c.aoSair(baixarOuvir(area,()=>area.querySelector(':scope>.rodape')||area.appendChild(h('div',{className:'rodape'}))));
+  // O rodapé existe sempre: é o lugar reservado ao "Repetir" e, depois, ao painel de resultado.
+  const rodape=()=>area.querySelector(':scope>.rodape')||area.appendChild(h('div',{className:'rodape'}));
+  rodape();c.aoSair(baixarOuvir(area,rodape));
   try{v.montar(c)}catch(err){console.error(err);area.append(h('p',{className:'erro'},'Falhou ao abrir.'),botao('Tentar de novo',()=>montarExemplo(v,area)))}
 }
 document.querySelector('.folha-fundo')?.remove();
@@ -1944,7 +1968,7 @@ agendarEnvio();
 // Ao sair do app tudo desliga; ao voltar, o exemplo em andamento recomeça (o respondido fica).
 let interrompido=false;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){interrompido=!!emTela?.[1].isConnected&&!emTela[1].querySelector('.fim');if(interrompido)desmontar();else{parar();fecharMic()}}
+  if(document.hidden){interrompido=!!emTela?.[1].isConnected&&!emTela[1].querySelector('.painel');if(interrompido)desmontar();else{parar();fecharMic()}}
   else if(interrompido){interrompido=false;montarExemplo(...emTela)}
 });
 

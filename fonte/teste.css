@@ -12,10 +12,6 @@ button.linha-ex{display:flex;gap:12px;align-items:center;width:100%;text-align:l
 button.ouvir.grande{min-height:64px;font-size:19px;font-weight:700}
 .dupla{margin-bottom:12px}.dupla button.ouvir{margin:0}
 button.certa{border-color:var(--certo)!important;background:var(--bom-bg)!important}button.errada{border-color:var(--errado)!important;background:var(--ruim-bg)!important}
-.fim{margin:18px 0 0;padding:16px;border-radius:18px;background:var(--faixa);text-align:center;animation:sobe .25s ease-out}
-.fim.bom{background:var(--bom-bg)}.fim.ruim{background:var(--ruim-bg)}
-.fim .selo{display:block;font-size:34px;font-weight:700;line-height:1;margin-bottom:8px}.fim.bom .selo{color:var(--certo)}.fim.ruim .selo{color:var(--errado)}
-.fim button.principal{margin-bottom:0}.fim button.ouvir{background:var(--bg)}
 @keyframes sobe{from{transform:translateY(14px);opacity:0}}
 .titulao{text-align:center;margin:6px 0 14px}.titulao b{font:400 26px/1.25 var(--d)}
 .dois{display:flex;gap:12px;justify-content:center}
@@ -82,3 +78,4 @@ button.largo-cheio{width:100%}[role=status] p.bom{color:var(--certo)}[role=statu
 .palco{display:flex;flex-direction:column;min-height:calc(100vh - 250px);min-height:calc(100dvh - 250px)}
 .palco.deitado{min-height:0}.palco.deitado>.rodape{bottom:0;padding-top:4px;flex:none}.palco.deitado>.rodape button.ouvir{min-height:46px;margin-top:4px}
 .palco::before{content:'';margin-top:auto}.palco.deitado::before{display:none}
+.palco.deitado>.rodape{min-height:0}
